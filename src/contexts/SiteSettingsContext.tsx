@@ -1,4 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
 
 export interface ContactInfo {
   email: string;
@@ -27,6 +32,7 @@ export interface HomeContent {
 }
 
 export interface SiteSettings {
+  id?: string;
   ownerName: string;
   logoUrl: string;
   adminPassword: string;
@@ -38,10 +44,11 @@ export interface SiteSettings {
 
 interface SiteSettingsContextType {
   settings: SiteSettings;
-  updateSettings: (updates: Partial<SiteSettings>) => void;
-  updateContactInfo: (updates: Partial<ContactInfo>) => void;
-  updateAboutContent: (updates: Partial<AboutContent>) => void;
-  updateHomeContent: (updates: Partial<HomeContent>) => void;
+  loading: boolean;
+  updateSettings: (updates: Partial<SiteSettings>) => Promise<void>;
+  updateContactInfo: (updates: Partial<ContactInfo>) => Promise<void>;
+  updateAboutContent: (updates: Partial<AboutContent>) => Promise<void>;
+  updateHomeContent: (updates: Partial<HomeContent>) => Promise<void>;
   checkAdminPassword: (password: string) => boolean;
 }
 
@@ -61,15 +68,18 @@ const defaultSettings: SiteSettings = {
   aboutContent: {
     tagline: 'About Me',
     title: 'Passionate About Data-Driven Solutions',
-    description: "I'm a dedicated data analyst with a passion for transforming complex datasets into meaningful insights that drive business decisions.",
-    longDescription: 'With expertise in statistical analysis, machine learning, and data visualization, I help organizations unlock the full potential of their data. My approach combines technical rigor with creative problem-solving to deliver solutions that make a real impact.',
+    description:
+      "I'm a dedicated data analyst with a passion for transforming complex datasets into meaningful insights that drive business decisions.",
+    longDescription:
+      'With expertise in statistical analysis, machine learning, and data visualization, I help organizations unlock the full potential of their data. My approach combines technical rigor with creative problem-solving to deliver solutions that make a real impact.',
     experience: '5+',
     imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
   },
   homeContent: {
     tagline: 'Data Analyst & Insights Specialist',
-    greeting: 'Transforming raw data into actionable insights. I help businesses make data-driven decisions through advanced analytics and visualization.',
-    description: 'Transforming raw data into actionable insights. I help businesses make data-driven decisions through advanced analytics and visualization.',
+    greeting: 'Transforming raw data into actionable insights.',
+    description:
+      'Transforming raw data into actionable insights. I help businesses make data-driven decisions through advanced analytics and visualization.',
     stats: [
       { value: '50+', label: 'Projects Completed' },
       { value: '1M+', label: 'Data Points Analyzed' },
@@ -84,35 +94,127 @@ const defaultSettings: SiteSettings = {
   },
 };
 
+// Helpers to convert between DB row and SiteSettings
+function rowToSettings(row: Record<string, unknown>): SiteSettings {
+  return {
+    id: row.id as string,
+    ownerName: (row.owner_name as string) || defaultSettings.ownerName,
+    logoUrl: (row.logo_url as string) || '',
+    adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
+    projectCategories: (row.project_categories as string[]) || defaultSettings.projectCategories,
+    contactInfo: {
+      email: (row.contact_email as string) || defaultSettings.contactInfo.email,
+      phone: (row.contact_phone as string) || defaultSettings.contactInfo.phone,
+      location: (row.contact_location as string) || defaultSettings.contactInfo.location,
+      linkedin: (row.contact_linkedin as string) || defaultSettings.contactInfo.linkedin,
+      github: (row.contact_github as string) || defaultSettings.contactInfo.github,
+      twitter: (row.contact_twitter as string) || defaultSettings.contactInfo.twitter,
+    },
+    aboutContent: {
+      tagline: (row.about_tagline as string) || defaultSettings.aboutContent.tagline,
+      title: (row.about_title as string) || defaultSettings.aboutContent.title,
+      description: (row.about_description as string) || defaultSettings.aboutContent.description,
+      longDescription: (row.about_long_description as string) || defaultSettings.aboutContent.longDescription,
+      experience: (row.about_experience as string) || defaultSettings.aboutContent.experience,
+      imageUrl: (row.about_image_url as string) || defaultSettings.aboutContent.imageUrl,
+    },
+    homeContent: defaultSettings.homeContent, // homeContent not fully stored in DB yet; keep defaults
+  };
+}
+
+function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
+  const row: Record<string, unknown> = {};
+  if (s.ownerName !== undefined) row.owner_name = s.ownerName;
+  if (s.logoUrl !== undefined) row.logo_url = s.logoUrl;
+  if (s.adminPassword !== undefined) row.admin_password = s.adminPassword;
+  if (s.projectCategories !== undefined) row.project_categories = s.projectCategories;
+  if (s.contactInfo) {
+    if (s.contactInfo.email !== undefined) row.contact_email = s.contactInfo.email;
+    if (s.contactInfo.phone !== undefined) row.contact_phone = s.contactInfo.phone;
+    if (s.contactInfo.location !== undefined) row.contact_location = s.contactInfo.location;
+    if (s.contactInfo.linkedin !== undefined) row.contact_linkedin = s.contactInfo.linkedin;
+    if (s.contactInfo.github !== undefined) row.contact_github = s.contactInfo.github;
+    if (s.contactInfo.twitter !== undefined) row.contact_twitter = s.contactInfo.twitter;
+  }
+  if (s.aboutContent) {
+    if (s.aboutContent.tagline !== undefined) row.about_tagline = s.aboutContent.tagline;
+    if (s.aboutContent.title !== undefined) row.about_title = s.aboutContent.title;
+    if (s.aboutContent.description !== undefined) row.about_description = s.aboutContent.description;
+    if (s.aboutContent.longDescription !== undefined) row.about_long_description = s.aboutContent.longDescription;
+    if (s.aboutContent.experience !== undefined) row.about_experience = s.aboutContent.experience;
+    if (s.aboutContent.imageUrl !== undefined) row.about_image_url = s.aboutContent.imageUrl;
+  }
+  return row;
+}
+
 const SiteSettingsContext = createContext<SiteSettingsContextType | undefined>(undefined);
 
 export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<SiteSettings>(() => {
-    const saved = localStorage.getItem('portfolio-site-settings');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return { ...defaultSettings, ...parsed };
+  const [settings, setSettings] = useState<SiteSettings>(defaultSettings);
+  const [loading, setLoading] = useState(true);
+
+  const fetchSettings = useCallback(async () => {
+    const { data, error } = await supabase.from('site_settings').select('*').limit(1).maybeSingle();
+    if (error) {
+      console.error('Error fetching site settings:', error);
     }
-    return defaultSettings;
-  });
+    if (data) {
+      setSettings(rowToSettings(data));
+    } else {
+      // No settings row exists yet. Create one with defaults.
+      const { data: inserted, error: insertErr } = await supabase
+        .from('site_settings')
+        .insert([settingsToRow(defaultSettings)])
+        .select()
+        .single();
+      if (insertErr) {
+        console.error('Error inserting default settings:', insertErr);
+      } else if (inserted) {
+        setSettings(rowToSettings(inserted));
+      }
+    }
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem('portfolio-site-settings', JSON.stringify(settings));
-  }, [settings]);
+    fetchSettings();
+  }, [fetchSettings]);
 
-  const updateSettings = (updates: Partial<SiteSettings>) => {
+  const persist = async (updates: Record<string, unknown>) => {
+    if (!settings.id) {
+      // Fetch again to ensure we have an id
+      await fetchSettings();
+    }
+    const { error } = await supabase.from('site_settings').update(updates).eq('id', settings.id);
+    if (error) {
+      console.error('Error updating site settings:', error);
+    } else {
+      // Optimistic update
+      setSettings(prev => ({ ...prev, ...rowToSettings({ ...settingsToRow(prev), ...updates, id: prev.id }) }));
+    }
+  };
+
+  const updateSettings = async (updates: Partial<SiteSettings>) => {
+    const row = settingsToRow(updates);
+    await persist(row);
+    // Local update
     setSettings(prev => ({ ...prev, ...updates }));
   };
 
-  const updateContactInfo = (updates: Partial<ContactInfo>) => {
+  const updateContactInfo = async (updates: Partial<ContactInfo>) => {
+    const row = settingsToRow({ contactInfo: { ...settings.contactInfo, ...updates } });
+    await persist(row);
     setSettings(prev => ({ ...prev, contactInfo: { ...prev.contactInfo, ...updates } }));
   };
 
-  const updateAboutContent = (updates: Partial<AboutContent>) => {
+  const updateAboutContent = async (updates: Partial<AboutContent>) => {
+    const row = settingsToRow({ aboutContent: { ...settings.aboutContent, ...updates } });
+    await persist(row);
     setSettings(prev => ({ ...prev, aboutContent: { ...prev.aboutContent, ...updates } }));
   };
 
-  const updateHomeContent = (updates: Partial<HomeContent>) => {
+  const updateHomeContent = async (updates: Partial<HomeContent>) => {
+    // Home content (stats, services) not stored in DB, so we keep it local
     setSettings(prev => ({ ...prev, homeContent: { ...prev.homeContent, ...updates } }));
   };
 
@@ -121,14 +223,17 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   return (
-    <SiteSettingsContext.Provider value={{
-      settings,
-      updateSettings,
-      updateContactInfo,
-      updateAboutContent,
-      updateHomeContent,
-      checkAdminPassword,
-    }}>
+    <SiteSettingsContext.Provider
+      value={{
+        settings,
+        loading,
+        updateSettings,
+        updateContactInfo,
+        updateAboutContent,
+        updateHomeContent,
+        checkAdminPassword,
+      }}
+    >
       {children}
     </SiteSettingsContext.Provider>
   );

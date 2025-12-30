@@ -14,7 +14,126 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      projects: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          embeds: Json | null
+          gallery: string[] | null
+          github: string | null
+          id: string
+          image: string
+          link: string | null
+          markdown_content: string | null
+          section_order: string[] | null
+          technologies: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          description: string
+          embeds?: Json | null
+          gallery?: string[] | null
+          github?: string | null
+          id?: string
+          image: string
+          link?: string | null
+          markdown_content?: string | null
+          section_order?: string[] | null
+          technologies?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          embeds?: Json | null
+          gallery?: string[] | null
+          github?: string | null
+          id?: string
+          image?: string
+          link?: string | null
+          markdown_content?: string | null
+          section_order?: string[] | null
+          technologies?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          about_description: string | null
+          about_experience: string | null
+          about_image_url: string | null
+          about_long_description: string | null
+          about_tagline: string | null
+          about_title: string | null
+          admin_password: string
+          contact_email: string | null
+          contact_github: string | null
+          contact_linkedin: string | null
+          contact_location: string | null
+          contact_phone: string | null
+          contact_twitter: string | null
+          home_description: string | null
+          home_tagline: string | null
+          id: string
+          logo_url: string | null
+          owner_name: string
+          project_categories: string[]
+          updated_at: string
+        }
+        Insert: {
+          about_description?: string | null
+          about_experience?: string | null
+          about_image_url?: string | null
+          about_long_description?: string | null
+          about_tagline?: string | null
+          about_title?: string | null
+          admin_password?: string
+          contact_email?: string | null
+          contact_github?: string | null
+          contact_linkedin?: string | null
+          contact_location?: string | null
+          contact_phone?: string | null
+          contact_twitter?: string | null
+          home_description?: string | null
+          home_tagline?: string | null
+          id?: string
+          logo_url?: string | null
+          owner_name?: string
+          project_categories?: string[]
+          updated_at?: string
+        }
+        Update: {
+          about_description?: string | null
+          about_experience?: string | null
+          about_image_url?: string | null
+          about_long_description?: string | null
+          about_tagline?: string | null
+          about_title?: string | null
+          admin_password?: string
+          contact_email?: string | null
+          contact_github?: string | null
+          contact_linkedin?: string | null
+          contact_location?: string | null
+          contact_phone?: string | null
+          contact_twitter?: string | null
+          home_description?: string | null
+          home_tagline?: string | null
+          id?: string
+          logo_url?: string | null
+          owner_name?: string
+          project_categories?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

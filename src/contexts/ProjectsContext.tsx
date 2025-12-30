@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
+const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
 
 export interface ProjectEmbed {
   title?: string;
@@ -25,102 +31,124 @@ export interface Project {
 
 interface ProjectsContextType {
   projects: Project[];
-  addProject: (project: Omit<Project, 'id'>) => void;
-  updateProject: (id: string, project: Partial<Project>) => void;
-  deleteProject: (id: string) => void;
+  loading: boolean;
+  addProject: (project: Omit<Project, 'id'>) => Promise<void>;
+  updateProject: (id: string, project: Partial<Project>) => Promise<void>;
+  deleteProject: (id: string) => Promise<void>;
   getProject: (id: string) => Project | undefined;
 }
 
-const defaultProjects: Project[] = [
-  {
-    id: '1',
-    title: 'Sales Analytics Dashboard',
-    description: 'Interactive dashboard analyzing sales trends, customer behavior, and revenue forecasting using Python and Tableau.',
-    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800',
-    technologies: ['Python', 'Tableau', 'SQL', 'Pandas'],
-    category: 'Business Intelligence',
-    sectionOrder: ['hero', 'markdown', 'embeds', 'gallery'],
-    markdownContent: `## Overview
-This project analyzes sales data to uncover trends and provide actionable insights for business growth.
-
-### Key Features
-- Real-time sales tracking
-- Customer segmentation analysis
-- Revenue forecasting models
-- Interactive visualizations
-
-### Technologies Used
-- **Python** for data processing
-- **Tableau** for visualization
-- **SQL** for data querying`,
-  },
-  {
-    id: '2',
-    title: 'Customer Segmentation Model',
-    description: 'Machine learning model for customer segmentation using K-means clustering to optimize marketing strategies.',
-    image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800',
-    technologies: ['Python', 'Scikit-learn', 'Matplotlib', 'Jupyter'],
-    category: 'Machine Learning',
-  },
-  {
-    id: '3',
-    title: 'Real-time Data Pipeline',
-    description: 'ETL pipeline processing millions of records daily for real-time analytics and reporting.',
-    image: 'https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=800',
-    technologies: ['Apache Spark', 'Airflow', 'PostgreSQL', 'Docker'],
-    category: 'Data Engineering',
-  },
-];
-
 const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined);
 
+// Helpers to convert between DB row and Project types
+function rowToProject(row: Record<string, unknown>): Project {
+  return {
+    id: row.id as string,
+    title: row.title as string,
+    description: row.description as string,
+    image: row.image as string,
+    technologies: (row.technologies as string[]) ?? [],
+    link: row.link as string | undefined,
+    github: row.github as string | undefined,
+    category: row.category as string,
+    markdownContent: row.markdown_content as string | undefined,
+    embeds: row.embeds as ProjectEmbed[] | undefined,
+    gallery: (row.gallery as string[]) ?? [],
+    sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
+  };
+}
+
+function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
+  return {
+    title: project.title,
+    description: project.description,
+    image: project.image,
+    technologies: project.technologies,
+    link: project.link ?? null,
+    github: project.github ?? null,
+    category: project.category,
+    markdown_content: project.markdownContent ?? null,
+    embeds: project.embeds ?? [],
+    gallery: project.gallery ?? [],
+    section_order: project.sectionOrder ?? ['hero', 'markdown', 'embeds', 'gallery'],
+  };
+}
+
 export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [projects, setProjects] = useState<Project[]>(() => {
-    try {
-      const saved = localStorage.getItem('portfolio-projects');
-      return saved ? (JSON.parse(saved) as Project[]) : defaultProjects;
-    } catch {
-      return defaultProjects;
-    }
-  });
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('portfolio-projects', JSON.stringify(projects));
-    } catch {
-      // If storage is blocked (private mode / strict settings), just keep state in memory.
-    }
-  }, [projects]);
+  // Fetch projects from Supabase
+  const fetchProjects = useCallback(async () => {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-  // Keep multiple tabs in sync (same browser)
-  useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== 'portfolio-projects') return;
-      if (!e.newValue) return;
-      try {
-        setProjects(JSON.parse(e.newValue) as Project[]);
-      } catch {
-        // ignore
-      }
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    if (error) {
+      console.error('Error fetching projects:', error);
+    } else {
+      setProjects((data ?? []).map(rowToProject));
+    }
+    setLoading(false);
   }, []);
 
-  const addProject = (project: Omit<Project, 'id'>) => {
-    const newProject: Project = {
-      ...project,
-      id: Date.now().toString(),
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
+
+  // Subscribe to realtime changes
+  useEffect(() => {
+    const channel: RealtimeChannel = supabase
+      .channel('projects_realtime')
+      .on<Record<string, unknown>>(
+        'postgres_changes' as never,
+        { event: '*', schema: 'public', table: 'projects' },
+        () => {
+          // Refetch on any change to keep state in sync
+          fetchProjects();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
     };
-    setProjects(prev => [...prev, newProject]);
+  }, [fetchProjects]);
+
+  const addProject = async (project: Omit<Project, 'id'>) => {
+    const { error } = await supabase.from('projects').insert([projectToRow(project)]);
+    if (error) {
+      console.error('Error adding project:', error);
+    }
   };
 
-  const updateProject = (id: string, updates: Partial<Project>) => {
-    setProjects(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+  const updateProject = async (id: string, updates: Partial<Project>) => {
+    // Convert partial Project to partial row
+    const row: Record<string, unknown> = {};
+    if (updates.title !== undefined) row.title = updates.title;
+    if (updates.description !== undefined) row.description = updates.description;
+    if (updates.image !== undefined) row.image = updates.image;
+    if (updates.technologies !== undefined) row.technologies = updates.technologies;
+    if (updates.link !== undefined) row.link = updates.link ?? null;
+    if (updates.github !== undefined) row.github = updates.github ?? null;
+    if (updates.category !== undefined) row.category = updates.category;
+    if (updates.markdownContent !== undefined) row.markdown_content = updates.markdownContent ?? null;
+    if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
+    if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];
+    if (updates.sectionOrder !== undefined) row.section_order = updates.sectionOrder;
+
+    const { error } = await supabase.from('projects').update(row).eq('id', id);
+    if (error) {
+      console.error('Error updating project:', error);
+    }
   };
 
-  const deleteProject = (id: string) => {
-    setProjects(prev => prev.filter(p => p.id !== id));
+  const deleteProject = async (id: string) => {
+    const { error } = await supabase.from('projects').delete().eq('id', id);
+    if (error) {
+      console.error('Error deleting project:', error);
+    }
   };
 
   const getProject = (id: string) => {
@@ -128,7 +156,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <ProjectsContext.Provider value={{ projects, addProject, updateProject, deleteProject, getProject }}>
+    <ProjectsContext.Provider value={{ projects, loading, addProject, updateProject, deleteProject, getProject }}>
       {children}
     </ProjectsContext.Provider>
   );
