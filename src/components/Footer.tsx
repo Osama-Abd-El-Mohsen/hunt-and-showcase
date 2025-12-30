@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { Github, Linkedin, Twitter, Mail } from 'lucide-react';
 
-const Footer: React.FC = () => {
+const Footer = forwardRef<HTMLElement>((_, ref) => {
   return (
-    <footer className="bg-card border-t border-border/50 py-12">
+    <footer ref={ref} className="bg-card border-t border-border/50 py-12">
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-center md:text-left">
@@ -16,28 +16,28 @@ const Footer: React.FC = () => {
           <div className="flex items-center gap-4">
             <a 
               href="#" 
-              className="p-2 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
               aria-label="GitHub"
             >
               <Github className="h-5 w-5" />
             </a>
             <a 
               href="#" 
-              className="p-2 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
               aria-label="LinkedIn"
             >
               <Linkedin className="h-5 w-5" />
             </a>
             <a 
               href="#" 
-              className="p-2 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
               aria-label="Twitter"
             >
               <Twitter className="h-5 w-5" />
             </a>
             <a 
               href="mailto:contact@osamamohamed.com" 
-              className="p-2 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
               aria-label="Email"
             >
               <Mail className="h-5 w-5" />
@@ -53,6 +53,8 @@ const Footer: React.FC = () => {
       </div>
     </footer>
   );
-};
+});
+
+Footer.displayName = 'Footer';
 
 export default Footer;
