@@ -11,7 +11,7 @@ const ProjectsTicker: React.FC = () => {
   const tickerItems = [...projects, ...projects, ...projects];
 
   return (
-    <div className="w-full overflow-hidden bg-secondary/30 py-4 border-y border-border/50">
+    <div className="w-full overflow-hidden bg-secondary/30 py-6 border-y border-border/50">
       <div className="ticker-container">
         <div className="ticker-content flex gap-8 animate-ticker">
           {tickerItems.map((project, index) => (
@@ -21,7 +21,7 @@ const ProjectsTicker: React.FC = () => {
               className="flex items-center gap-3 whitespace-nowrap group"
             >
               {/* Project thumbnail */}
-              <div className="w-10 h-10 rounded-lg overflow-hidden border border-border/50 flex-shrink-0">
+              <div className="w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden border border-border/50 flex-shrink-0">
                 <img
                   src={project.image}
                   alt={project.title}

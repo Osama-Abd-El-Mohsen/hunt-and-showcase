@@ -154,7 +154,6 @@ const ProjectDetail: React.FC = () => {
                   title={embed.title || `Embed ${index + 1}`}
                   className="w-full h-full border-0"
                   allowFullScreen
-                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                 />
               </div>
             </div>
