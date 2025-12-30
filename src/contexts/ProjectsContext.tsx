@@ -76,13 +76,36 @@ const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined
 
 export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [projects, setProjects] = useState<Project[]>(() => {
-    const saved = localStorage.getItem('portfolio-projects');
-    return saved ? JSON.parse(saved) : defaultProjects;
+    try {
+      const saved = localStorage.getItem('portfolio-projects');
+      return saved ? (JSON.parse(saved) as Project[]) : defaultProjects;
+    } catch {
+      return defaultProjects;
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('portfolio-projects', JSON.stringify(projects));
+    try {
+      localStorage.setItem('portfolio-projects', JSON.stringify(projects));
+    } catch {
+      // If storage is blocked (private mode / strict settings), just keep state in memory.
+    }
   }, [projects]);
+
+  // Keep multiple tabs in sync (same browser)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== 'portfolio-projects') return;
+      if (!e.newValue) return;
+      try {
+        setProjects(JSON.parse(e.newValue) as Project[]);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const addProject = (project: Omit<Project, 'id'>) => {
     const newProject: Project = {

@@ -136,10 +136,25 @@ const Admin: React.FC = () => {
     
     const embeds: ProjectEmbed[] = formData.embeds
       .split('\n')
+      .map(line => line.trim())
       .filter(Boolean)
       .map(line => {
-        const [title, url] = line.split('|');
-        return { title: title?.trim() || undefined, url: url?.trim() || title?.trim() };
+        // Accept either:
+        // 1) Title|URL
+        // 2) Just a URL
+        // 3) A full iframe snippet pasted from Power BI/Tableau/etc.
+        if (line.toLowerCase().includes('<iframe')) {
+          const srcMatch = line.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
+          const titleMatch = line.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
+          const src = srcMatch?.[2]?.trim();
+          const title = titleMatch?.[2]?.trim();
+          return { title: title || undefined, url: src || '' };
+        }
+
+        const [titlePart, urlPart] = line.split('|');
+        const title = titlePart?.trim();
+        const url = (urlPart || titlePart)?.trim();
+        return { title: title || undefined, url: url || '' };
       })
       .filter(e => e.url);
 
@@ -667,14 +682,14 @@ const Admin: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium mb-2">
-                Embeds (one per line, format: Title|URL)
+                Embeds (one per line). Use <span className="font-mono">Title|URL</span>, or paste a full <span className="font-mono">&lt;iframe ...&gt;</span> snippet.
               </label>
               <Textarea
                 name="embeds"
                 value={formData.embeds}
                 onChange={handleChange}
-                placeholder="Power BI Dashboard|https://app.powerbi.com/...&#10;Tableau Report|https://public.tableau.com/..."
-                rows={3}
+                placeholder={`SuperStore Sales Analysis|https://app.powerbi.com/view?r=...\n<iframe title="SuperStore Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>`}
+                rows={4}
                 className="font-mono text-sm"
               />
             </div>
