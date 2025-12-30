@@ -1,9 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase } from '@/integrations/supabase/client';
 
 export interface ContactInfo {
   email: string;
@@ -35,6 +31,7 @@ export interface SiteSettings {
   id?: string;
   ownerName: string;
   logoUrl: string;
+  resumeUrl: string;
   adminPassword: string;
   projectCategories: string[];
   contactInfo: ContactInfo;
@@ -55,6 +52,7 @@ interface SiteSettingsContextType {
 const defaultSettings: SiteSettings = {
   ownerName: 'Osama Mohamed Abd El Mohsen',
   logoUrl: '',
+  resumeUrl: '',
   adminPassword: '!IamThuHunter!',
   projectCategories: ['Business Intelligence', 'Machine Learning', 'Data Engineering'],
   contactInfo: {
@@ -100,6 +98,7 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     id: row.id as string,
     ownerName: (row.owner_name as string) || defaultSettings.ownerName,
     logoUrl: (row.logo_url as string) || '',
+    resumeUrl: (row.resume_url as string) || '',
     adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
     projectCategories: (row.project_categories as string[]) || defaultSettings.projectCategories,
     contactInfo: {
@@ -118,7 +117,13 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
       experience: (row.about_experience as string) || defaultSettings.aboutContent.experience,
       imageUrl: (row.about_image_url as string) || defaultSettings.aboutContent.imageUrl,
     },
-    homeContent: defaultSettings.homeContent, // homeContent not fully stored in DB yet; keep defaults
+    homeContent: {
+      tagline: (row.home_tagline as string) || defaultSettings.homeContent.tagline,
+      greeting: defaultSettings.homeContent.greeting,
+      description: (row.home_description as string) || defaultSettings.homeContent.description,
+      stats: defaultSettings.homeContent.stats,
+      services: defaultSettings.homeContent.services,
+    },
   };
 }
 
@@ -126,6 +131,7 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   const row: Record<string, unknown> = {};
   if (s.ownerName !== undefined) row.owner_name = s.ownerName;
   if (s.logoUrl !== undefined) row.logo_url = s.logoUrl;
+  if (s.resumeUrl !== undefined) row.resume_url = s.resumeUrl;
   if (s.adminPassword !== undefined) row.admin_password = s.adminPassword;
   if (s.projectCategories !== undefined) row.project_categories = s.projectCategories;
   if (s.contactInfo) {
@@ -143,6 +149,10 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
     if (s.aboutContent.longDescription !== undefined) row.about_long_description = s.aboutContent.longDescription;
     if (s.aboutContent.experience !== undefined) row.about_experience = s.aboutContent.experience;
     if (s.aboutContent.imageUrl !== undefined) row.about_image_url = s.aboutContent.imageUrl;
+  }
+  if (s.homeContent) {
+    if (s.homeContent.tagline !== undefined) row.home_tagline = s.homeContent.tagline;
+    if (s.homeContent.description !== undefined) row.home_description = s.homeContent.description;
   }
   return row;
 }
@@ -182,22 +192,17 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const persist = async (updates: Record<string, unknown>) => {
     if (!settings.id) {
-      // Fetch again to ensure we have an id
       await fetchSettings();
     }
     const { error } = await supabase.from('site_settings').update(updates).eq('id', settings.id);
     if (error) {
       console.error('Error updating site settings:', error);
-    } else {
-      // Optimistic update
-      setSettings(prev => ({ ...prev, ...rowToSettings({ ...settingsToRow(prev), ...updates, id: prev.id }) }));
     }
   };
 
   const updateSettings = async (updates: Partial<SiteSettings>) => {
     const row = settingsToRow(updates);
     await persist(row);
-    // Local update
     setSettings(prev => ({ ...prev, ...updates }));
   };
 
@@ -214,7 +219,9 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const updateHomeContent = async (updates: Partial<HomeContent>) => {
-    // Home content (stats, services) not stored in DB, so we keep it local
+    // Persist tagline and description to DB
+    const row = settingsToRow({ homeContent: { ...settings.homeContent, ...updates } });
+    await persist(row);
     setSettings(prev => ({ ...prev, homeContent: { ...prev.homeContent, ...updates } }));
   };
 

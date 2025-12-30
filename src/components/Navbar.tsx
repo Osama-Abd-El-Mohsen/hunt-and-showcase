@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, Settings } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import PasswordModal from '@/components/PasswordModal';
@@ -21,6 +22,7 @@ const PROGRESS_INTERVAL_MS = 100;
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { incrementHome, incrementProjects, state } = useSecretAccess();
+  const { settings } = useSiteSettings();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -84,6 +86,15 @@ const Navbar: React.FC = () => {
     return () => clearTimers();
   }, []);
 
+  // Get initials from owner name for fallback
+  const getInitials = () => {
+    const parts = settings.ownerName.split(' ');
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
+    }
+    return parts[0]?.substring(0, 2).toUpperCase() || 'OM';
+  };
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
       <div className="container mx-auto px-4 md:px-6">
@@ -91,9 +102,19 @@ const Navbar: React.FC = () => {
           <Link 
             to="/" 
             onClick={() => handleNavClick('/')}
-            className="text-xl md:text-2xl font-bold gradient-text"
+            className="flex items-center"
           >
-            OM.
+            {settings.logoUrl ? (
+              <img 
+                src={settings.logoUrl} 
+                alt={settings.ownerName} 
+                className="h-8 md:h-10 w-auto object-contain"
+              />
+            ) : (
+              <span className="text-xl md:text-2xl font-bold gradient-text">
+                {getInitials()}
+              </span>
+            )}
           </Link>
 
           {/* Desktop Navigation */}
