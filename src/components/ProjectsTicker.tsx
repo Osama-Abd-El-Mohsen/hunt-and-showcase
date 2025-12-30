@@ -11,7 +11,7 @@ const ProjectsTicker: React.FC = () => {
   const tickerItems = [...projects, ...projects, ...projects];
 
   return (
-    <div className="w-full overflow-hidden bg-secondary/30 py-3 border-y border-border/50">
+    <div className="w-full overflow-hidden bg-secondary/30 py-4 border-y border-border/50">
       <div className="ticker-container">
         <div className="ticker-content flex gap-8 animate-ticker">
           {tickerItems.map((project, index) => (
@@ -20,7 +20,14 @@ const ProjectsTicker: React.FC = () => {
               to={`/projects/${project.id}`}
               className="flex items-center gap-3 whitespace-nowrap group"
             >
-              <span className="w-2 h-2 rounded-full bg-primary" />
+              {/* Project thumbnail */}
+              <div className="w-10 h-10 rounded-lg overflow-hidden border border-border/50 flex-shrink-0">
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                />
+              </div>
               <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
                 {project.title}
               </span>
