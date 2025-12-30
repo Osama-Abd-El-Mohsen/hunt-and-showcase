@@ -1,0 +1,80 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Github, FileText } from 'lucide-react';
+import { Project } from '@/contexts/ProjectsContext';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+interface ProjectCardProps {
+  project: Project;
+}
+
+const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
+  return (
+    <div className="group card-elevated overflow-hidden transition-all duration-300 hover:scale-[1.02] flex flex-col">
+      <Link to={`/projects/${project.id}`} className="block relative h-48 overflow-hidden">
+        <img
+          src={project.image}
+          alt={project.title}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      </Link>
+      
+      <div className="p-6 flex flex-col flex-grow">
+        <Link to={`/projects/${project.id}`}>
+          <h3 className="text-xl font-semibold mb-2 group-hover:text-primary transition-colors">
+            {project.title}
+          </h3>
+        </Link>
+        <p className="text-muted-foreground text-sm mb-4 line-clamp-2 flex-grow">
+          {project.description}
+        </p>
+        
+        {/* Technologies */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          {project.technologies.slice(0, 3).map((tech) => (
+            <Badge key={tech} variant="secondary" className="text-xs font-mono">
+              {tech}
+            </Badge>
+          ))}
+          {project.technologies.length > 3 && (
+            <Badge variant="outline" className="text-xs">
+              +{project.technologies.length - 3}
+            </Badge>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2 pt-2 border-t border-border">
+          {project.github && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-1 bg-secondary hover:bg-secondary/80"
+              asChild
+              onClick={(e) => e.stopPropagation()}
+            >
+              <a href={project.github} target="_blank" rel="noopener noreferrer">
+                <Github className="mr-2 h-4 w-4" />
+                Code
+              </a>
+            </Button>
+          )}
+          <Button
+            size="sm"
+            className="flex-1 glow-effect"
+            asChild
+          >
+            <Link to={`/projects/${project.id}`}>
+              <FileText className="mr-2 h-4 w-4" />
+              View Report
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProjectCard;

@@ -1,0 +1,774 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, Palette, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown } from 'lucide-react';
+import { useSecretAccess } from '@/contexts/SecretAccessContext';
+import { useProjects, Project, ProjectEmbed, ProjectSectionType } from '@/contexts/ProjectsContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
+
+interface ProjectFormData {
+  title: string;
+  description: string;
+  image: string;
+  technologies: string;
+  category: string;
+  link: string;
+  github: string;
+  markdownContent: string;
+  embeds: string;
+  gallery: string;
+  sectionOrder: ProjectSectionType[];
+}
+
+const defaultSectionOrder: ProjectSectionType[] = ['hero', 'markdown', 'embeds', 'gallery'];
+
+const emptyForm: ProjectFormData = {
+  title: '',
+  description: '',
+  image: '',
+  technologies: '',
+  category: 'Business Intelligence',
+  link: '',
+  github: '',
+  markdownContent: '',
+  embeds: '',
+  gallery: '',
+  sectionOrder: [...defaultSectionOrder],
+};
+
+const Admin: React.FC = () => {
+  const { state, resetSequence } = useSecretAccess();
+  const { projects, addProject, updateProject, deleteProject } = useProjects();
+  const { settings, updateSettings, updateContactInfo, updateAboutContent, updateHomeContent } = useSiteSettings();
+  const navigate = useNavigate();
+  
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<ProjectFormData>(emptyForm);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  // Settings form states
+  const [ownerName, setOwnerName] = useState(settings.ownerName);
+  const [logoUrl, setLogoUrl] = useState(settings.logoUrl);
+  const [adminPassword, setAdminPassword] = useState(settings.adminPassword);
+  const [categories, setCategories] = useState(settings.projectCategories.join(', '));
+  
+  // Contact form states
+  const [contactEmail, setContactEmail] = useState(settings.contactInfo.email);
+  const [contactPhone, setContactPhone] = useState(settings.contactInfo.phone);
+  const [contactLocation, setContactLocation] = useState(settings.contactInfo.location);
+  const [contactLinkedin, setContactLinkedin] = useState(settings.contactInfo.linkedin);
+  const [contactGithub, setContactGithub] = useState(settings.contactInfo.github);
+  const [contactTwitter, setContactTwitter] = useState(settings.contactInfo.twitter);
+
+  // About form states
+  const [aboutTagline, setAboutTagline] = useState(settings.aboutContent.tagline);
+  const [aboutTitle, setAboutTitle] = useState(settings.aboutContent.title);
+  const [aboutDescription, setAboutDescription] = useState(settings.aboutContent.description);
+  const [aboutLongDescription, setAboutLongDescription] = useState(settings.aboutContent.longDescription);
+  const [aboutExperience, setAboutExperience] = useState(settings.aboutContent.experience);
+  const [aboutImageUrl, setAboutImageUrl] = useState(settings.aboutContent.imageUrl);
+
+  // Home form states
+  const [homeTagline, setHomeTagline] = useState(settings.homeContent.tagline);
+  const [homeDescription, setHomeDescription] = useState(settings.homeContent.description);
+
+  // Redirect if not unlocked
+  React.useEffect(() => {
+    if (!state.isUnlocked) {
+      navigate('/');
+    }
+  }, [state.isUnlocked, navigate]);
+
+  if (!state.isUnlocked) return null;
+
+  const handleLogout = () => {
+    resetSequence();
+    navigate('/');
+    toast.success('Logged out successfully');
+  };
+
+  const handleOpenForm = (project?: Project) => {
+    if (project) {
+      setEditingId(project.id);
+      setFormData({
+        title: project.title,
+        description: project.description,
+        image: project.image,
+        technologies: project.technologies.join(', '),
+        category: project.category,
+        link: project.link || '',
+        github: project.github || '',
+        markdownContent: project.markdownContent || '',
+        embeds: project.embeds?.map(e => `${e.title || ''}|${e.url}`).join('\n') || '',
+        gallery: project.gallery?.join('\n') || '',
+        sectionOrder: project.sectionOrder || [...defaultSectionOrder],
+      });
+    } else {
+      setEditingId(null);
+      setFormData({ ...emptyForm, category: settings.projectCategories[0] || 'Business Intelligence', sectionOrder: [...defaultSectionOrder] });
+    }
+    setIsFormOpen(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const embeds: ProjectEmbed[] = formData.embeds
+      .split('\n')
+      .filter(Boolean)
+      .map(line => {
+        const [title, url] = line.split('|');
+        return { title: title?.trim() || undefined, url: url?.trim() || title?.trim() };
+      })
+      .filter(e => e.url);
+
+    const gallery = formData.gallery.split('\n').map(s => s.trim()).filter(Boolean);
+    
+    const projectData = {
+      title: formData.title,
+      description: formData.description,
+      image: formData.image,
+      technologies: formData.technologies.split(',').map(t => t.trim()).filter(Boolean),
+      category: formData.category,
+      link: formData.link || undefined,
+      github: formData.github || undefined,
+      markdownContent: formData.markdownContent || undefined,
+      embeds: embeds.length > 0 ? embeds : undefined,
+      gallery: gallery.length > 0 ? gallery : undefined,
+      sectionOrder: formData.sectionOrder,
+    };
+
+    if (editingId) {
+      updateProject(editingId, projectData);
+      toast.success('Project updated successfully');
+    } else {
+      addProject(projectData);
+      toast.success('Project added successfully');
+    }
+    
+    setIsFormOpen(false);
+    setFormData(emptyForm);
+  };
+
+  const handleDelete = () => {
+    if (deleteId) {
+      deleteProject(deleteId);
+      toast.success('Project deleted successfully');
+      setDeleteId(null);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const saveGeneralSettings = () => {
+    updateSettings({
+      ownerName,
+      logoUrl,
+      adminPassword,
+      projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
+    });
+    toast.success('General settings saved');
+  };
+
+  const saveContactSettings = () => {
+    updateContactInfo({
+      email: contactEmail,
+      phone: contactPhone,
+      location: contactLocation,
+      linkedin: contactLinkedin,
+      github: contactGithub,
+      twitter: contactTwitter,
+    });
+    toast.success('Contact settings saved');
+  };
+
+  const saveAboutSettings = () => {
+    updateAboutContent({
+      tagline: aboutTagline,
+      title: aboutTitle,
+      description: aboutDescription,
+      longDescription: aboutLongDescription,
+      experience: aboutExperience,
+      imageUrl: aboutImageUrl,
+    });
+    toast.success('About settings saved');
+  };
+
+  const saveHomeSettings = () => {
+    updateHomeContent({
+      tagline: homeTagline,
+      description: homeDescription,
+    });
+    toast.success('Home settings saved');
+  };
+
+  return (
+    <div className="min-h-screen pt-20 pb-12">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+            <p className="text-muted-foreground">Manage your portfolio</p>
+          </div>
+          <Button variant="outline" onClick={handleLogout}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
+        </div>
+
+        <Tabs defaultValue="projects" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="projects" className="flex items-center gap-2">
+              <FolderOpen className="h-4 w-4" />
+              <span className="hidden sm:inline">Projects</span>
+            </TabsTrigger>
+            <TabsTrigger value="general" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">General</span>
+            </TabsTrigger>
+            <TabsTrigger value="about" className="flex items-center gap-2">
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">About</span>
+            </TabsTrigger>
+            <TabsTrigger value="home" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              <span className="hidden sm:inline">Home</span>
+            </TabsTrigger>
+            <TabsTrigger value="contact" className="flex items-center gap-2">
+              <Mail className="h-4 w-4" />
+              <span className="hidden sm:inline">Contact</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Projects Tab */}
+          <TabsContent value="projects" className="space-y-6">
+            <div className="flex justify-end">
+              <Button onClick={() => handleOpenForm()}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Project
+              </Button>
+            </div>
+
+            <div className="card-elevated overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-secondary/50">
+                    <tr>
+                      <th className="text-left p-4 font-medium">Image</th>
+                      <th className="text-left p-4 font-medium">Title</th>
+                      <th className="text-left p-4 font-medium">Category</th>
+                      <th className="text-left p-4 font-medium">Technologies</th>
+                      <th className="text-right p-4 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {projects.map(project => (
+                      <tr key={project.id} className="hover:bg-secondary/30 transition-colors">
+                        <td className="p-4">
+                          <img
+                            src={project.image}
+                            alt={project.title}
+                            className="w-16 h-12 object-cover rounded-md"
+                          />
+                        </td>
+                        <td className="p-4 font-medium">{project.title}</td>
+                        <td className="p-4">
+                          <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs">
+                            {project.category}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex flex-wrap gap-1">
+                            {project.technologies.slice(0, 3).map(tech => (
+                              <span key={tech} className="px-2 py-0.5 rounded bg-secondary text-xs font-mono">
+                                {tech}
+                              </span>
+                            ))}
+                            {project.technologies.length > 3 && (
+                              <span className="px-2 py-0.5 rounded bg-secondary text-xs">
+                                +{project.technologies.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleOpenForm(project)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive hover:text-destructive"
+                              onClick={() => setDeleteId(project.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {projects.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-muted-foreground">No projects yet. Add your first project!</p>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          {/* General Settings Tab */}
+          <TabsContent value="general" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">General Settings</h2>
+              
+              <div className="grid gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Your Name</label>
+                  <Input
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                    placeholder="Your full name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Logo URL (optional)</label>
+                  <Input
+                    value={logoUrl}
+                    onChange={(e) => setLogoUrl(e.target.value)}
+                    placeholder="https://example.com/logo.png"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Admin Password</label>
+                  <Input
+                    type="password"
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Admin password"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Project Categories (comma-separated)</label>
+                  <Input
+                    value={categories}
+                    onChange={(e) => setCategories(e.target.value)}
+                    placeholder="Business Intelligence, Machine Learning, Data Engineering"
+                  />
+                </div>
+              </div>
+
+              <Button onClick={saveGeneralSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save General Settings
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* About Tab */}
+          <TabsContent value="about" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">About Page Content</h2>
+              
+              <div className="grid gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Tagline</label>
+                  <Input
+                    value={aboutTagline}
+                    onChange={(e) => setAboutTagline(e.target.value)}
+                    placeholder="About Me"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Title</label>
+                  <Input
+                    value={aboutTitle}
+                    onChange={(e) => setAboutTitle(e.target.value)}
+                    placeholder="Passionate About Data-Driven Solutions"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Short Description</label>
+                  <Textarea
+                    value={aboutDescription}
+                    onChange={(e) => setAboutDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Long Description</label>
+                  <Textarea
+                    value={aboutLongDescription}
+                    onChange={(e) => setAboutLongDescription(e.target.value)}
+                    rows={4}
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Years of Experience</label>
+                    <Input
+                      value={aboutExperience}
+                      onChange={(e) => setAboutExperience(e.target.value)}
+                      placeholder="5+"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Profile Image URL</label>
+                    <Input
+                      value={aboutImageUrl}
+                      onChange={(e) => setAboutImageUrl(e.target.value)}
+                      placeholder="https://example.com/photo.jpg"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <Button onClick={saveAboutSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save About Settings
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Home Tab */}
+          <TabsContent value="home" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">Home Page Content</h2>
+              
+              <div className="grid gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Tagline</label>
+                  <Input
+                    value={homeTagline}
+                    onChange={(e) => setHomeTagline(e.target.value)}
+                    placeholder="Data Analyst & Insights Specialist"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Hero Description</label>
+                  <Textarea
+                    value={homeDescription}
+                    onChange={(e) => setHomeDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+              </div>
+
+              <Button onClick={saveHomeSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Home Settings
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Contact Tab */}
+          <TabsContent value="contact" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">Contact Information</h2>
+              
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Email</label>
+                  <Input
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="your@email.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Phone</label>
+                  <Input
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="+20 123 456 7890"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Location</label>
+                  <Input
+                    value={contactLocation}
+                    onChange={(e) => setContactLocation(e.target.value)}
+                    placeholder="Cairo, Egypt"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">LinkedIn URL</label>
+                  <Input
+                    value={contactLinkedin}
+                    onChange={(e) => setContactLinkedin(e.target.value)}
+                    placeholder="https://linkedin.com/in/..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">GitHub URL</label>
+                  <Input
+                    value={contactGithub}
+                    onChange={(e) => setContactGithub(e.target.value)}
+                    placeholder="https://github.com/..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Twitter URL</label>
+                  <Input
+                    value={contactTwitter}
+                    onChange={(e) => setContactTwitter(e.target.value)}
+                    placeholder="https://twitter.com/..."
+                  />
+                </div>
+              </div>
+
+              <Button onClick={saveContactSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Contact Settings
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Add/Edit Project Dialog */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingId ? 'Edit Project' : 'Add New Project'}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Title</label>
+                <Input
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  placeholder="Project title"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">Category</label>
+                <select
+                  name="category"
+                  value={formData.category}
+                  onChange={handleChange}
+                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                  required
+                >
+                  {settings.projectCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Description</label>
+              <Textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                placeholder="Project description"
+                rows={3}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Image URL</label>
+              <Input
+                name="image"
+                value={formData.image}
+                onChange={handleChange}
+                placeholder="https://example.com/image.jpg"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Technologies (comma-separated)</label>
+              <Input
+                name="technologies"
+                value={formData.technologies}
+                onChange={handleChange}
+                placeholder="Python, SQL, Tableau"
+                required
+              />
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Live/Report Link (optional)</label>
+                <Input
+                  name="link"
+                  value={formData.link}
+                  onChange={handleChange}
+                  placeholder="https://example.com"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">GitHub (optional)</label>
+                <Input
+                  name="github"
+                  value={formData.github}
+                  onChange={handleChange}
+                  placeholder="https://github.com/..."
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Markdown Content (optional)</label>
+              <Textarea
+                name="markdownContent"
+                value={formData.markdownContent}
+                onChange={handleChange}
+                placeholder="## Overview&#10;Write your project details in markdown format..."
+                rows={6}
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Embeds (one per line, format: Title|URL)
+              </label>
+              <Textarea
+                name="embeds"
+                value={formData.embeds}
+                onChange={handleChange}
+                placeholder="Power BI Dashboard|https://app.powerbi.com/...&#10;Tableau Report|https://public.tableau.com/..."
+                rows={3}
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Gallery Images (one URL per line)
+              </label>
+              <Textarea
+                name="gallery"
+                value={formData.gallery}
+                onChange={handleChange}
+                placeholder="https://example.com/screenshot1.jpg&#10;https://example.com/screenshot2.jpg"
+                rows={3}
+                className="font-mono text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Section Order</label>
+              <p className="text-xs text-muted-foreground mb-3">Drag or use arrows to reorder how sections appear on the project page</p>
+              <div className="space-y-2">
+                {formData.sectionOrder.map((section, index) => (
+                  <div key={section} className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border">
+                    <GripVertical className="h-4 w-4 text-muted-foreground" />
+                    <span className="flex-1 capitalize font-medium">{section}</span>
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={index === 0}
+                        onClick={() => {
+                          const newOrder = [...formData.sectionOrder];
+                          [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
+                          setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                        }}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={index === formData.sectionOrder.length - 1}
+                        onClick={() => {
+                          const newOrder = [...formData.sectionOrder];
+                          [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+                          setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                        }}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} className="flex-1">
+                <X className="mr-2 h-4 w-4" />
+                Cancel
+              </Button>
+              <Button type="submit" className="flex-1">
+                <Save className="mr-2 h-4 w-4" />
+                {editingId ? 'Update' : 'Create'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the project.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+export default Admin;

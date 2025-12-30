@@ -1,0 +1,38 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useProjects } from '@/contexts/ProjectsContext';
+
+const ProjectsTicker: React.FC = () => {
+  const { projects } = useProjects();
+
+  if (projects.length === 0) return null;
+
+  // Duplicate projects for seamless infinite scroll
+  const tickerItems = [...projects, ...projects, ...projects];
+
+  return (
+    <div className="w-full overflow-hidden bg-secondary/30 py-3 border-y border-border/50">
+      <div className="ticker-container">
+        <div className="ticker-content flex gap-8 animate-ticker">
+          {tickerItems.map((project, index) => (
+            <Link
+              key={`${project.id}-${index}`}
+              to={`/projects/${project.id}`}
+              className="flex items-center gap-3 whitespace-nowrap group"
+            >
+              <span className="w-2 h-2 rounded-full bg-primary" />
+              <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                {project.title}
+              </span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono">
+                {project.category}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProjectsTicker;
