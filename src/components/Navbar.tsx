@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, Settings } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import PasswordModal from '@/components/PasswordModal';
 
 const navItems = [
   { path: '/', label: 'Home' },
@@ -14,14 +15,14 @@ const navItems = [
   { path: '/contact', label: 'Contact' },
 ];
 
-const LONG_PRESS_DURATION = 60000; // 1 minute in milliseconds
+const LONG_PRESS_DURATION = 30000; // 30 seconds in milliseconds
 
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
-  const { incrementHome, incrementProjects, state, checkPassword } = useSecretAccess();
+  const { incrementHome, incrementProjects, state } = useSecretAccess();
   const location = useLocation();
-  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
   const { toast } = useToast();
   
   // Long press state for theme toggle
@@ -53,25 +54,19 @@ const Navbar: React.FC = () => {
     setIsHolding(true);
     setHoldProgress(0);
     
-    // Progress indicator updates every second
+    // Progress indicator updates every 500ms for 30 seconds
     progressInterval.current = setInterval(() => {
       setHoldProgress(prev => Math.min(prev + (100 / 60), 100));
-    }, 1000);
+    }, 500);
     
-    // After 1 minute, unlock admin
+    // After 30 seconds, show password modal
     longPressTimer.current = setTimeout(() => {
       clearTimers();
-      // Unlock admin access
-      const savedSettings = localStorage.getItem('portfolio-site-settings');
-      const adminPassword = savedSettings 
-        ? JSON.parse(savedSettings).adminPassword || '!IamThuHunter!'
-        : '!IamThuHunter!';
-      checkPassword(adminPassword);
       toast({
-        title: "Admin Access Unlocked",
-        description: "You now have access to the admin dashboard.",
+        title: "Admin Access",
+        description: "Enter password to continue.",
       });
-      navigate('/admin');
+      setShowPasswordModal(true);
     }, LONG_PRESS_DURATION);
   };
 
@@ -208,6 +203,9 @@ const Navbar: React.FC = () => {
           </div>
         )}
       </div>
+      
+      {/* Password Modal */}
+      <PasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
     </nav>
   );
 };
