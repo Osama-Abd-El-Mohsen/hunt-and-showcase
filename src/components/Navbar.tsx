@@ -15,7 +15,8 @@ const navItems = [
   { path: '/contact', label: 'Contact' },
 ];
 
-const LONG_PRESS_DURATION = 30000; // 30 seconds in milliseconds
+const LONG_PRESS_DURATION = 10000; // 10 seconds in milliseconds
+const PROGRESS_INTERVAL_MS = 100;
 
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
@@ -53,13 +54,13 @@ const Navbar: React.FC = () => {
   const handleThemeButtonDown = () => {
     setIsHolding(true);
     setHoldProgress(0);
-    
-    // Progress indicator updates every 500ms for 30 seconds
+
+    // Progress indicator updates smoothly over the full duration
     progressInterval.current = setInterval(() => {
-      setHoldProgress(prev => Math.min(prev + (100 / 60), 100));
-    }, 500);
-    
-    // After 30 seconds, show password modal
+      setHoldProgress(prev => Math.min(prev + (100 * PROGRESS_INTERVAL_MS) / LONG_PRESS_DURATION, 100));
+    }, PROGRESS_INTERVAL_MS);
+
+    // After 10 seconds, show password modal
     longPressTimer.current = setTimeout(() => {
       clearTimers();
       toast({
@@ -71,7 +72,7 @@ const Navbar: React.FC = () => {
   };
 
   const handleThemeButtonUp = () => {
-    // If released before 1 minute, toggle theme
+    // If released before the long-press duration, toggle theme
     if (longPressTimer.current) {
       toggleTheme();
     }

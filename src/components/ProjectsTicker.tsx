@@ -13,27 +13,30 @@ const ProjectsTicker: React.FC = () => {
   return (
     <div className="w-full overflow-hidden bg-secondary/30 py-6 border-y border-border/50">
       <div className="ticker-container">
-        <div className="ticker-content flex gap-8 animate-ticker">
+        <div className="ticker-content flex gap-10 animate-ticker">
           {tickerItems.map((project, index) => (
             <Link
               key={`${project.id}-${index}`}
               to={`/projects/${project.id}`}
-              className="flex items-center gap-3 whitespace-nowrap group"
+              className="flex items-center gap-4 whitespace-nowrap group"
             >
-              {/* Project thumbnail */}
-              <div className="w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden border border-border/50 flex-shrink-0">
+              {/* Project thumbnail (roughly 16:9 like 691×388) */}
+              <div className="w-56 h-32 md:w-72 md:h-40 rounded-xl overflow-hidden border border-border/50 flex-shrink-0 bg-secondary">
                 <img
                   src={project.image}
-                  alt={project.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  alt={`${project.title} project thumbnail`}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
               </div>
-              <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-                {project.title}
-              </span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono">
-                {project.category}
-              </span>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                  {project.title}
+                </span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono w-fit">
+                  {project.category}
+                </span>
+              </div>
             </Link>
           ))}
         </div>
