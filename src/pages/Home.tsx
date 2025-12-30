@@ -6,6 +6,10 @@ import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import PasswordModal from '@/components/PasswordModal';
 import ProjectsTicker from '@/components/ProjectsTicker';
+import AboutPreview from '@/components/home/AboutPreview';
+import ProjectsPreview from '@/components/home/ProjectsPreview';
+import SkillsPreview from '@/components/home/SkillsPreview';
+import ContactPreview from '@/components/home/ContactPreview';
 
 const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
@@ -123,6 +127,18 @@ const Home: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* About Preview Section */}
+      <AboutPreview />
+
+      {/* Projects Preview Section */}
+      <ProjectsPreview />
+
+      {/* Skills Preview Section */}
+      <SkillsPreview />
+
+      {/* Contact Preview Section */}
+      <ContactPreview />
 
       <PasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
     </div>

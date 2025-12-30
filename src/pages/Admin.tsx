@@ -70,6 +70,7 @@ const Admin: React.FC = () => {
   // Settings form states
   const [ownerName, setOwnerName] = useState(settings.ownerName);
   const [logoUrl, setLogoUrl] = useState(settings.logoUrl);
+  const [resumeUrl, setResumeUrl] = useState(settings.resumeUrl);
   const [adminPassword, setAdminPassword] = useState(settings.adminPassword);
   const [categories, setCategories] = useState(settings.projectCategories.join(', '));
   
@@ -202,6 +203,7 @@ const Admin: React.FC = () => {
     updateSettings({
       ownerName,
       logoUrl,
+      resumeUrl,
       adminPassword,
       projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
     });
@@ -384,6 +386,17 @@ const Admin: React.FC = () => {
                     onChange={(e) => setLogoUrl(e.target.value)}
                     placeholder="https://example.com/logo.png"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">This will replace the initials in the navbar</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Resume/CV URL</label>
+                  <Input
+                    value={resumeUrl}
+                    onChange={(e) => setResumeUrl(e.target.value)}
+                    placeholder="https://example.com/resume.pdf"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Link to your CV/Resume PDF (Google Drive, Dropbox, etc.)</p>
                 </div>
 
                 <div>

@@ -44,10 +44,19 @@ const About: React.FC = () => {
                 </div>
               </div>
 
-              <Button className="glow-effect">
-                <Download className="mr-2 h-4 w-4" />
-                Download Resume
-              </Button>
+              {settings.resumeUrl ? (
+                <Button asChild className="glow-effect">
+                  <a href={settings.resumeUrl} target="_blank" rel="noopener noreferrer">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download Resume
+                  </a>
+                </Button>
+              ) : (
+                <Button className="glow-effect" disabled>
+                  <Download className="mr-2 h-4 w-4" />
+                  Resume Coming Soon
+                </Button>
+              )}
             </div>
 
             <div className="relative animate-fade-in">
