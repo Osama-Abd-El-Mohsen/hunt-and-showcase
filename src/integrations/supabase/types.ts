@@ -74,12 +74,14 @@ export type Database = {
           about_tagline: string | null
           about_title: string | null
           admin_password: string
+          certifications: Json | null
           contact_email: string | null
           contact_github: string | null
           contact_linkedin: string | null
           contact_location: string | null
           contact_phone: string | null
           contact_twitter: string | null
+          footer_tagline: string | null
           home_description: string | null
           home_tagline: string | null
           id: string
@@ -87,6 +89,7 @@ export type Database = {
           owner_name: string
           project_categories: string[]
           resume_url: string | null
+          skills: Json | null
           updated_at: string
         }
         Insert: {
@@ -97,12 +100,14 @@ export type Database = {
           about_tagline?: string | null
           about_title?: string | null
           admin_password?: string
+          certifications?: Json | null
           contact_email?: string | null
           contact_github?: string | null
           contact_linkedin?: string | null
           contact_location?: string | null
           contact_phone?: string | null
           contact_twitter?: string | null
+          footer_tagline?: string | null
           home_description?: string | null
           home_tagline?: string | null
           id?: string
@@ -110,6 +115,7 @@ export type Database = {
           owner_name?: string
           project_categories?: string[]
           resume_url?: string | null
+          skills?: Json | null
           updated_at?: string
         }
         Update: {
@@ -120,12 +126,14 @@ export type Database = {
           about_tagline?: string | null
           about_title?: string | null
           admin_password?: string
+          certifications?: Json | null
           contact_email?: string | null
           contact_github?: string | null
           contact_linkedin?: string | null
           contact_location?: string | null
           contact_phone?: string | null
           contact_twitter?: string | null
+          footer_tagline?: string | null
           home_description?: string | null
           home_tagline?: string | null
           id?: string
@@ -133,6 +141,7 @@ export type Database = {
           owner_name?: string
           project_categories?: string[]
           resume_url?: string | null
+          skills?: Json | null
           updated_at?: string
         }
         Relationships: []
