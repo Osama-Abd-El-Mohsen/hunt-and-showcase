@@ -2,22 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 
-const topSkills = [
-  { name: 'Python', level: 95 },
-  { name: 'SQL', level: 90 },
-  { name: 'Power BI', level: 85 },
-  { name: 'Tableau', level: 90 },
-];
-
-const tools = ['Python', 'SQL', 'Tableau', 'Power BI', 'Excel', 'Jupyter', 'Git', 'Docker'];
+const tools = ['Python', 'SQL', 'Tableau', 'Power BI', 'Excel', 'Jupyter', 'Git', 'Docker', 'AWS', 'Airflow'];
 
 const SkillsPreview: React.FC = () => {
   return (
-    <section className="py-20 md:py-32 bg-card border-y border-border/50">
+    <section className="py-16 md:py-24 bg-card border-y border-border/50 overflow-hidden">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
             Expertise
           </span>
@@ -29,34 +21,23 @@ const SkillsPreview: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-12 max-w-4xl mx-auto mb-12">
-          <div className="card-elevated p-8">
-            <h3 className="text-xl font-semibold mb-6">Core Skills</h3>
-            <div className="space-y-6">
-              {topSkills.map((skill) => (
-                <div key={skill.name}>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-sm font-medium">{skill.name}</span>
-                    <span className="text-sm text-muted-foreground">{skill.level}%</span>
-                  </div>
-                  <Progress value={skill.level} className="h-2" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="card-elevated p-8">
-            <h3 className="text-xl font-semibold mb-6">Tools & Tech</h3>
-            <div className="flex flex-wrap gap-3">
-              {tools.map((tool) => (
-                <span
-                  key={tool}
-                  className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground font-mono text-sm"
-                >
-                  {tool}
-                </span>
-              ))}
-            </div>
+        {/* Skills Ticker */}
+        <div className="relative overflow-hidden mb-10">
+          <div 
+            className="flex gap-4"
+            style={{
+              animation: 'skills-scroll 25s linear infinite',
+            }}
+          >
+            {/* Duplicate for seamless loop */}
+            {[...tools, ...tools, ...tools].map((tool, index) => (
+              <span
+                key={`${tool}-${index}`}
+                className="px-6 py-3 rounded-full bg-secondary text-secondary-foreground font-mono text-sm whitespace-nowrap hover:bg-primary hover:text-primary-foreground transition-colors flex-shrink-0"
+              >
+                {tool}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -68,6 +49,17 @@ const SkillsPreview: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      <style>{`
+        @keyframes skills-scroll {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-33.333%);
+          }
+        }
+      `}</style>
     </section>
   );
 };

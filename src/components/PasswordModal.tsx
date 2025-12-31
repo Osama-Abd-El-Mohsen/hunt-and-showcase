@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import {
   Dialog,
   DialogContent,
@@ -21,11 +22,12 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { checkPassword, resetSequence } = useSecretAccess();
+  const { settings } = useSiteSettings();
   const navigate = useNavigate();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (checkPassword(password)) {
+    if (checkPassword(password, settings.adminPassword)) {
       toast.success('Access granted!');
       navigate('/admin');
       onClose();

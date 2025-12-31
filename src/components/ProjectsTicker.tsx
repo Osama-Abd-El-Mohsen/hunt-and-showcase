@@ -1,47 +1,41 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useProjects } from '@/contexts/ProjectsContext';
 
 const ProjectsTicker: React.FC = () => {
   const { projects } = useProjects();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [contentWidth, setContentWidth] = useState(0);
-
-  useEffect(() => {
-    if (contentRef.current) {
-      // Get width of single set of projects
-      const singleSetWidth = contentRef.current.scrollWidth / 2;
-      setContentWidth(singleSetWidth);
-    }
-  }, [projects]);
 
   if (projects.length === 0) return null;
 
-  // Duplicate projects once for seamless loop
-  const tickerItems = [...projects, ...projects];
+  // Calculate animation duration based on project count
+  const animationDuration = Math.max(20, projects.length * 10);
 
   return (
-    <div 
-      ref={containerRef}
-      className="w-full overflow-hidden bg-secondary/30 py-8 border-y border-border/50"
-    >
-      <div className="ticker-wrapper relative">
+    <section className="py-12 bg-secondary/30 border-y border-border/50 overflow-hidden">
+      <div className="container mx-auto px-4 md:px-6 mb-6">
+        <h2 className="text-2xl md:text-3xl font-bold text-center">
+          Featured <span className="gradient-text">Projects</span>
+        </h2>
+      </div>
+      
+      <div className="ticker-wrapper relative overflow-hidden">
         <div 
-          ref={contentRef}
           className="ticker-track flex gap-8"
           style={{
-            animation: contentWidth > 0 ? `ticker-scroll ${Math.max(20, projects.length * 8)}s linear infinite` : 'none',
+            animationDuration: `${animationDuration}s`,
+            animationTimingFunction: 'linear',
+            animationIterationCount: 'infinite',
+            animationName: 'ticker-scroll',
           }}
         >
-          {tickerItems.map((project, index) => (
+          {/* Render projects twice for seamless infinite loop */}
+          {[...projects, ...projects].map((project, index) => (
             <Link
               key={`${project.id}-${index}`}
               to={`/projects/${project.id}`}
-              className="flex items-center gap-5 flex-shrink-0 group"
+              className="flex items-center gap-5 flex-shrink-0 group cursor-pointer"
             >
-              {/* Large project thumbnail - 691×388 aspect ratio (16:9 roughly) */}
-              <div className="w-[280px] h-[158px] md:w-[345px] md:h-[194px] lg:w-[400px] lg:h-[225px] rounded-xl overflow-hidden border border-border/50 flex-shrink-0 bg-secondary shadow-lg">
+              <div className="w-[280px] h-[158px] md:w-[345px] md:h-[194px] lg:w-[400px] lg:h-[225px] rounded-xl overflow-hidden border border-border/50 flex-shrink-0 bg-secondary shadow-lg transition-transform duration-300 group-hover:scale-[1.02]">
                 <img
                   src={project.image}
                   alt={`${project.title} project thumbnail`}
@@ -76,7 +70,7 @@ const ProjectsTicker: React.FC = () => {
           animation-play-state: paused;
         }
       `}</style>
-    </div>
+    </section>
   );
 };
 
