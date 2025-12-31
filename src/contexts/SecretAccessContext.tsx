@@ -10,7 +10,7 @@ interface SecretAccessContextType {
   state: SecretAccessState;
   incrementHome: () => void;
   incrementProjects: () => void;
-  checkPassword: (password: string) => boolean;
+  checkPassword: (password: string, adminPassword: string) => boolean;
   resetSequence: () => void;
   isReadyForPassword: boolean;
 }
@@ -108,13 +108,7 @@ export const SecretAccessProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
   }, []);
 
-  const checkPassword = useCallback((password: string): boolean => {
-    // Get the password from localStorage settings
-    const savedSettings = localStorage.getItem('portfolio-site-settings');
-    const adminPassword = savedSettings 
-      ? JSON.parse(savedSettings).adminPassword || '!IamThuHunter!'
-      : '!IamThuHunter!';
-    
+  const checkPassword = useCallback((password: string, adminPassword: string): boolean => {
     if (password === adminPassword) {
       setState(prev => ({ ...prev, isUnlocked: true }));
       return true;
