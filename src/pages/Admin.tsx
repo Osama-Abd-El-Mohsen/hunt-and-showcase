@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, Palette, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useProjects, Project, ProjectEmbed, ProjectSectionType } from '@/contexts/ProjectsContext';
-import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useSiteSettings, Skill, Certification } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,7 +59,7 @@ const emptyForm: ProjectFormData = {
 const Admin: React.FC = () => {
   const { state, resetSequence } = useSecretAccess();
   const { projects, addProject, updateProject, deleteProject } = useProjects();
-  const { settings, updateSettings, updateContactInfo, updateAboutContent, updateHomeContent } = useSiteSettings();
+  const { settings, updateSettings, updateContactInfo, updateAboutContent, updateHomeContent, updateSkills, updateCertifications } = useSiteSettings();
   const navigate = useNavigate();
   
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -73,6 +73,7 @@ const Admin: React.FC = () => {
   const [resumeUrl, setResumeUrl] = useState(settings.resumeUrl);
   const [adminPassword, setAdminPassword] = useState(settings.adminPassword);
   const [categories, setCategories] = useState(settings.projectCategories.join(', '));
+  const [footerTagline, setFooterTagline] = useState(settings.footerTagline);
   
   // Contact form states
   const [contactEmail, setContactEmail] = useState(settings.contactInfo.email);
@@ -94,8 +95,40 @@ const Admin: React.FC = () => {
   const [homeTagline, setHomeTagline] = useState(settings.homeContent.tagline);
   const [homeDescription, setHomeDescription] = useState(settings.homeContent.description);
 
+  // Skills form states
+  const [skills, setSkills] = useState<Skill[]>(settings.skills);
+
+  // Certifications form states
+  const [certifications, setCertifications] = useState<Certification[]>(settings.certifications);
+
+  // Sync state when settings change
+  useEffect(() => {
+    setOwnerName(settings.ownerName);
+    setLogoUrl(settings.logoUrl);
+    setResumeUrl(settings.resumeUrl);
+    setAdminPassword(settings.adminPassword);
+    setCategories(settings.projectCategories.join(', '));
+    setFooterTagline(settings.footerTagline);
+    setContactEmail(settings.contactInfo.email);
+    setContactPhone(settings.contactInfo.phone);
+    setContactLocation(settings.contactInfo.location);
+    setContactLinkedin(settings.contactInfo.linkedin);
+    setContactGithub(settings.contactInfo.github);
+    setContactTwitter(settings.contactInfo.twitter);
+    setAboutTagline(settings.aboutContent.tagline);
+    setAboutTitle(settings.aboutContent.title);
+    setAboutDescription(settings.aboutContent.description);
+    setAboutLongDescription(settings.aboutContent.longDescription);
+    setAboutExperience(settings.aboutContent.experience);
+    setAboutImageUrl(settings.aboutContent.imageUrl);
+    setHomeTagline(settings.homeContent.tagline);
+    setHomeDescription(settings.homeContent.description);
+    setSkills(settings.skills);
+    setCertifications(settings.certifications);
+  }, [settings]);
+
   // Redirect if not unlocked
-  React.useEffect(() => {
+  useEffect(() => {
     if (!state.isUnlocked) {
       navigate('/');
     }
@@ -140,10 +173,6 @@ const Admin: React.FC = () => {
       .map(line => line.trim())
       .filter(Boolean)
       .map(line => {
-        // Accept either:
-        // 1) Title|URL
-        // 2) Just a URL
-        // 3) A full iframe snippet pasted from Power BI/Tableau/etc.
         if (line.toLowerCase().includes('<iframe')) {
           const srcMatch = line.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
           const titleMatch = line.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
@@ -199,19 +228,20 @@ const Admin: React.FC = () => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const saveGeneralSettings = () => {
-    updateSettings({
+  const saveGeneralSettings = async () => {
+    await updateSettings({
       ownerName,
       logoUrl,
       resumeUrl,
       adminPassword,
       projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
+      footerTagline,
     });
     toast.success('General settings saved');
   };
 
-  const saveContactSettings = () => {
-    updateContactInfo({
+  const saveContactSettings = async () => {
+    await updateContactInfo({
       email: contactEmail,
       phone: contactPhone,
       location: contactLocation,
@@ -222,8 +252,8 @@ const Admin: React.FC = () => {
     toast.success('Contact settings saved');
   };
 
-  const saveAboutSettings = () => {
-    updateAboutContent({
+  const saveAboutSettings = async () => {
+    await updateAboutContent({
       tagline: aboutTagline,
       title: aboutTitle,
       description: aboutDescription,
@@ -234,12 +264,50 @@ const Admin: React.FC = () => {
     toast.success('About settings saved');
   };
 
-  const saveHomeSettings = () => {
-    updateHomeContent({
+  const saveHomeSettings = async () => {
+    await updateHomeContent({
       tagline: homeTagline,
       description: homeDescription,
     });
     toast.success('Home settings saved');
+  };
+
+  const saveSkillsSettings = async () => {
+    await updateSkills(skills);
+    toast.success('Skills saved');
+  };
+
+  const saveCertificationsSettings = async () => {
+    await updateCertifications(certifications);
+    toast.success('Certifications saved');
+  };
+
+  const addSkill = () => {
+    setSkills([...skills, { name: '', level: 80, category: 'Programming' }]);
+  };
+
+  const removeSkill = (index: number) => {
+    setSkills(skills.filter((_, i) => i !== index));
+  };
+
+  const updateSkill = (index: number, field: keyof Skill, value: string | number) => {
+    const updated = [...skills];
+    updated[index] = { ...updated[index], [field]: value };
+    setSkills(updated);
+  };
+
+  const addCertification = () => {
+    setCertifications([...certifications, { title: '', issuer: '', year: new Date().getFullYear().toString() }]);
+  };
+
+  const removeCertification = (index: number) => {
+    setCertifications(certifications.filter((_, i) => i !== index));
+  };
+
+  const updateCertification = (index: number, field: keyof Certification, value: string) => {
+    const updated = [...certifications];
+    updated[index] = { ...updated[index], [field]: value };
+    setCertifications(updated);
   };
 
   return (
@@ -257,7 +325,7 @@ const Admin: React.FC = () => {
         </div>
 
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="flex flex-wrap h-auto gap-1">
             <TabsTrigger value="projects" className="flex items-center gap-2">
               <FolderOpen className="h-4 w-4" />
               <span className="hidden sm:inline">Projects</span>
@@ -273,6 +341,14 @@ const Admin: React.FC = () => {
             <TabsTrigger value="home" className="flex items-center gap-2">
               <FileText className="h-4 w-4" />
               <span className="hidden sm:inline">Home</span>
+            </TabsTrigger>
+            <TabsTrigger value="skills" className="flex items-center gap-2">
+              <Zap className="h-4 w-4" />
+              <span className="hidden sm:inline">Skills</span>
+            </TabsTrigger>
+            <TabsTrigger value="certifications" className="flex items-center gap-2">
+              <Award className="h-4 w-4" />
+              <span className="hidden sm:inline">Certs</span>
             </TabsTrigger>
             <TabsTrigger value="contact" className="flex items-center gap-2">
               <Mail className="h-4 w-4" />
@@ -396,7 +472,7 @@ const Admin: React.FC = () => {
                     onChange={(e) => setResumeUrl(e.target.value)}
                     placeholder="https://example.com/resume.pdf"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Link to your CV/Resume PDF (Google Drive, Dropbox, etc.)</p>
+                  <p className="text-xs text-muted-foreground mt-1">Link to your CV/Resume PDF</p>
                 </div>
 
                 <div>
@@ -416,6 +492,16 @@ const Admin: React.FC = () => {
                     onChange={(e) => setCategories(e.target.value)}
                     placeholder="Business Intelligence, Machine Learning, Data Engineering"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Footer Tagline</label>
+                  <Input
+                    value={footerTagline}
+                    onChange={(e) => setFooterTagline(e.target.value)}
+                    placeholder="Data Analyst & Insights Specialist"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Displayed below your name in the footer</p>
                 </div>
               </div>
 
@@ -527,6 +613,112 @@ const Admin: React.FC = () => {
             </div>
           </TabsContent>
 
+          {/* Skills Tab */}
+          <TabsContent value="skills" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Skills</h2>
+                <Button onClick={addSkill} size="sm">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Skill
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                {skills.map((skill, index) => (
+                  <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
+                    <div className="flex-1 grid sm:grid-cols-3 gap-4">
+                      <Input
+                        value={skill.name}
+                        onChange={(e) => updateSkill(index, 'name', e.target.value)}
+                        placeholder="Skill name"
+                      />
+                      <Input
+                        value={skill.category}
+                        onChange={(e) => updateSkill(index, 'category', e.target.value)}
+                        placeholder="Category"
+                      />
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={skill.level}
+                          onChange={(e) => updateSkill(index, 'level', parseInt(e.target.value) || 0)}
+                          className="w-20"
+                        />
+                        <span className="text-sm text-muted-foreground">%</span>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => removeSkill(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <Button onClick={saveSkillsSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Skills
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Certifications Tab */}
+          <TabsContent value="certifications" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Certifications</h2>
+                <Button onClick={addCertification} size="sm">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Certification
+                </Button>
+              </div>
+              
+              <div className="space-y-4">
+                {certifications.map((cert, index) => (
+                  <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
+                    <div className="flex-1 grid sm:grid-cols-3 gap-4">
+                      <Input
+                        value={cert.title}
+                        onChange={(e) => updateCertification(index, 'title', e.target.value)}
+                        placeholder="Certification title"
+                      />
+                      <Input
+                        value={cert.issuer}
+                        onChange={(e) => updateCertification(index, 'issuer', e.target.value)}
+                        placeholder="Issuer"
+                      />
+                      <Input
+                        value={cert.year}
+                        onChange={(e) => updateCertification(index, 'year', e.target.value)}
+                        placeholder="Year"
+                      />
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => removeCertification(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <Button onClick={saveCertificationsSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Certifications
+              </Button>
+            </div>
+          </TabsContent>
+
           {/* Contact Tab */}
           <TabsContent value="contact" className="space-y-6">
             <div className="card-elevated p-6 space-y-6">
@@ -601,7 +793,7 @@ const Admin: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2">Title</label>
+                <label className="block text-sm font-medium mb-2">Title *</label>
                 <Input
                   name="title"
                   value={formData.title}
@@ -611,7 +803,7 @@ const Admin: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Category</label>
+                <label className="block text-sm font-medium mb-2">Category *</label>
                 <select
                   name="category"
                   value={formData.category}
@@ -627,7 +819,7 @@ const Admin: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Description</label>
+              <label className="block text-sm font-medium mb-2">Description *</label>
               <Textarea
                 name="description"
                 value={formData.description}
@@ -639,7 +831,7 @@ const Admin: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Image URL</label>
+              <label className="block text-sm font-medium mb-2">Image URL *</label>
               <Input
                 name="image"
                 value={formData.image}
@@ -650,7 +842,7 @@ const Admin: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Technologies (comma-separated)</label>
+              <label className="block text-sm font-medium mb-2">Technologies (comma-separated) *</label>
               <Input
                 name="technologies"
                 value={formData.technologies}
@@ -695,7 +887,7 @@ const Admin: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium mb-2">
-                Embeds (one per line). Use <span className="font-mono">Title|URL</span>, or paste a full <span className="font-mono">&lt;iframe ...&gt;</span> snippet.
+                Embeds (optional). Use <span className="font-mono">Title|URL</span>, or paste a full <span className="font-mono">&lt;iframe ...&gt;</span> snippet.
               </label>
               <Textarea
                 name="embeds"
@@ -709,7 +901,7 @@ const Admin: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium mb-2">
-                Gallery Images (one URL per line)
+                Gallery Images (one URL per line, optional)
               </label>
               <Textarea
                 name="gallery"

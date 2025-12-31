@@ -2,10 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-const tools = ['Python', 'SQL', 'Tableau', 'Power BI', 'Excel', 'Jupyter', 'Git', 'Docker', 'AWS', 'Airflow'];
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 const SkillsPreview: React.FC = () => {
+  const { settings } = useSiteSettings();
+  const tools = settings.skills.slice(0, 12).map(s => s.name);
+
   return (
     <section className="py-16 md:py-24 bg-card border-y border-border/50 overflow-hidden">
       <div className="container mx-auto px-4 md:px-6">

@@ -5,6 +5,8 @@ import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 const Footer = forwardRef<HTMLElement>((_, ref) => {
   const { settings } = useSiteSettings();
 
+  const tagline = settings.footerTagline || settings.homeContent.tagline;
+
   return (
     <footer ref={ref} className="bg-card border-t border-border/50 py-12">
       <div className="container mx-auto px-4 md:px-6">
@@ -12,12 +14,12 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
           <div className="text-center md:text-left">
             <span className="text-xl font-bold gradient-text">{settings.ownerName}</span>
             <p className="text-sm text-muted-foreground mt-1">
-              {settings.homeContent.tagline}
+              {tagline}
             </p>
           </div>
 
           <div className="flex items-center gap-4">
-            {settings.contactInfo.github && (
+            {settings.contactInfo.github && settings.contactInfo.github !== '#' && (
               <a 
                 href={settings.contactInfo.github}
                 target="_blank"
@@ -28,7 +30,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 <Github className="h-5 w-5" />
               </a>
             )}
-            {settings.contactInfo.linkedin && (
+            {settings.contactInfo.linkedin && settings.contactInfo.linkedin !== '#' && (
               <a 
                 href={settings.contactInfo.linkedin}
                 target="_blank"
@@ -39,7 +41,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 <Linkedin className="h-5 w-5" />
               </a>
             )}
-            {settings.contactInfo.twitter && (
+            {settings.contactInfo.twitter && settings.contactInfo.twitter !== '#' && (
               <a 
                 href={settings.contactInfo.twitter}
                 target="_blank"

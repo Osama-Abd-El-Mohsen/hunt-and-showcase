@@ -1,51 +1,21 @@
 import React from 'react';
 import { Progress } from '@/components/ui/progress';
-
-const skillCategories = [
-  {
-    title: 'Programming Languages',
-    skills: [
-      { name: 'Python', level: 95 },
-      { name: 'SQL', level: 90 },
-      { name: 'R', level: 80 },
-      { name: 'JavaScript', level: 75 },
-    ],
-  },
-  {
-    title: 'Data Analysis & ML',
-    skills: [
-      { name: 'Pandas / NumPy', level: 95 },
-      { name: 'Scikit-learn', level: 88 },
-      { name: 'TensorFlow', level: 75 },
-      { name: 'Statistical Analysis', level: 92 },
-    ],
-  },
-  {
-    title: 'Visualization Tools',
-    skills: [
-      { name: 'Tableau', level: 90 },
-      { name: 'Power BI', level: 85 },
-      { name: 'Matplotlib / Seaborn', level: 92 },
-      { name: 'Plotly', level: 80 },
-    ],
-  },
-  {
-    title: 'Databases & Big Data',
-    skills: [
-      { name: 'PostgreSQL', level: 88 },
-      { name: 'MongoDB', level: 75 },
-      { name: 'Apache Spark', level: 70 },
-      { name: 'ETL Pipelines', level: 85 },
-    ],
-  },
-];
-
-const tools = [
-  'Python', 'SQL', 'Tableau', 'Power BI', 'Excel', 'Jupyter',
-  'Git', 'Docker', 'AWS', 'Airflow', 'dbt', 'Snowflake',
-];
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 const Skills: React.FC = () => {
+  const { settings } = useSiteSettings();
+
+  // Group skills by category
+  const skillsByCategory = settings.skills.reduce((acc, skill) => {
+    if (!acc[skill.category]) {
+      acc[skill.category] = [];
+    }
+    acc[skill.category].push(skill);
+    return acc;
+  }, {} as Record<string, typeof settings.skills>);
+
+  const tools = settings.skills.map(s => s.name);
+
   return (
     <div className="min-h-screen pt-20">
       <section className="py-20 md:py-32 relative overflow-hidden">
@@ -66,15 +36,15 @@ const Skills: React.FC = () => {
 
           {/* Skills Grid */}
           <div className="grid md:grid-cols-2 gap-8 mb-20">
-            {skillCategories.map((category, categoryIndex) => (
+            {Object.entries(skillsByCategory).map(([category, categorySkills], categoryIndex) => (
               <div
-                key={category.title}
+                key={category}
                 className="card-elevated p-8 animate-slide-up"
                 style={{ animationDelay: `${categoryIndex * 0.1}s` }}
               >
-                <h3 className="text-xl font-semibold mb-6">{category.title}</h3>
+                <h3 className="text-xl font-semibold mb-6">{category}</h3>
                 <div className="space-y-6">
-                  {category.skills.map((skill) => (
+                  {categorySkills.map((skill) => (
                     <div key={skill.name}>
                       <div className="flex justify-between mb-2">
                         <span className="text-sm font-medium">{skill.name}</span>
@@ -112,23 +82,7 @@ const Skills: React.FC = () => {
           <h2 className="text-3xl font-bold mb-12 text-center">Certifications</h2>
           
           <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {[
-              {
-                title: 'Google Data Analytics',
-                issuer: 'Google',
-                year: '2023',
-              },
-              {
-                title: 'AWS Certified Cloud Practitioner',
-                issuer: 'Amazon Web Services',
-                year: '2022',
-              },
-              {
-                title: 'Tableau Desktop Specialist',
-                issuer: 'Tableau',
-                year: '2022',
-              },
-            ].map((cert, index) => (
+            {settings.certifications.map((cert, index) => (
               <div key={index} className="card-elevated p-6 text-center">
                 <div className="text-3xl mb-3">🏆</div>
                 <h3 className="font-semibold mb-1">{cert.title}</h3>

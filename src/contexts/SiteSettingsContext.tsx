@@ -23,8 +23,18 @@ export interface HomeContent {
   tagline: string;
   greeting: string;
   description: string;
-  stats: { value: string; label: string }[];
-  services: { title: string; description: string; icon: string }[];
+}
+
+export interface Skill {
+  name: string;
+  level: number;
+  category: string;
+}
+
+export interface Certification {
+  title: string;
+  issuer: string;
+  year: string;
 }
 
 export interface SiteSettings {
@@ -37,6 +47,9 @@ export interface SiteSettings {
   contactInfo: ContactInfo;
   aboutContent: AboutContent;
   homeContent: HomeContent;
+  skills: Skill[];
+  certifications: Certification[];
+  footerTagline: string;
 }
 
 interface SiteSettingsContextType {
@@ -46,8 +59,26 @@ interface SiteSettingsContextType {
   updateContactInfo: (updates: Partial<ContactInfo>) => Promise<void>;
   updateAboutContent: (updates: Partial<AboutContent>) => Promise<void>;
   updateHomeContent: (updates: Partial<HomeContent>) => Promise<void>;
+  updateSkills: (skills: Skill[]) => Promise<void>;
+  updateCertifications: (certifications: Certification[]) => Promise<void>;
   checkAdminPassword: (password: string) => boolean;
 }
+
+const defaultSkills: Skill[] = [
+  { name: 'Python', level: 95, category: 'Programming' },
+  { name: 'SQL', level: 90, category: 'Programming' },
+  { name: 'R', level: 80, category: 'Programming' },
+  { name: 'Tableau', level: 90, category: 'Visualization' },
+  { name: 'Power BI', level: 85, category: 'Visualization' },
+  { name: 'Pandas', level: 95, category: 'Data Analysis' },
+  { name: 'Scikit-learn', level: 88, category: 'Machine Learning' },
+];
+
+const defaultCertifications: Certification[] = [
+  { title: 'Google Data Analytics', issuer: 'Google', year: '2023' },
+  { title: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services', year: '2022' },
+  { title: 'Tableau Desktop Specialist', issuer: 'Tableau', year: '2022' },
+];
 
 const defaultSettings: SiteSettings = {
   ownerName: 'Osama Mohamed Abd El Mohsen',
@@ -78,22 +109,17 @@ const defaultSettings: SiteSettings = {
     greeting: 'Transforming raw data into actionable insights.',
     description:
       'Transforming raw data into actionable insights. I help businesses make data-driven decisions through advanced analytics and visualization.',
-    stats: [
-      { value: '50+', label: 'Projects Completed' },
-      { value: '1M+', label: 'Data Points Analyzed' },
-      { value: '98%', label: 'Client Satisfaction' },
-      { value: '5+', label: 'Years Experience' },
-    ],
-    services: [
-      { title: 'Data Analysis', description: 'Deep dive into your data to uncover patterns, trends, and opportunities for growth.', icon: '📊' },
-      { title: 'Visualization', description: 'Create stunning dashboards and reports that make data easy to understand.', icon: '📈' },
-      { title: 'Predictive Modeling', description: 'Build machine learning models to forecast trends and predict outcomes.', icon: '🤖' },
-    ],
   },
+  skills: defaultSkills,
+  certifications: defaultCertifications,
+  footerTagline: '',
 };
 
 // Helpers to convert between DB row and SiteSettings
 function rowToSettings(row: Record<string, unknown>): SiteSettings {
+  const skills = row.skills as Skill[] | null;
+  const certifications = row.certifications as Certification[] | null;
+  
   return {
     id: row.id as string,
     ownerName: (row.owner_name as string) || defaultSettings.ownerName,
@@ -121,9 +147,10 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
       tagline: (row.home_tagline as string) || defaultSettings.homeContent.tagline,
       greeting: defaultSettings.homeContent.greeting,
       description: (row.home_description as string) || defaultSettings.homeContent.description,
-      stats: defaultSettings.homeContent.stats,
-      services: defaultSettings.homeContent.services,
     },
+    skills: skills && skills.length > 0 ? skills : defaultSkills,
+    certifications: certifications && certifications.length > 0 ? certifications : defaultCertifications,
+    footerTagline: (row.footer_tagline as string) || '',
   };
 }
 
@@ -134,6 +161,9 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.resumeUrl !== undefined) row.resume_url = s.resumeUrl;
   if (s.adminPassword !== undefined) row.admin_password = s.adminPassword;
   if (s.projectCategories !== undefined) row.project_categories = s.projectCategories;
+  if (s.skills !== undefined) row.skills = s.skills;
+  if (s.certifications !== undefined) row.certifications = s.certifications;
+  if (s.footerTagline !== undefined) row.footer_tagline = s.footerTagline;
   if (s.contactInfo) {
     if (s.contactInfo.email !== undefined) row.contact_email = s.contactInfo.email;
     if (s.contactInfo.phone !== undefined) row.contact_phone = s.contactInfo.phone;
@@ -219,10 +249,19 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   };
 
   const updateHomeContent = async (updates: Partial<HomeContent>) => {
-    // Persist tagline and description to DB
     const row = settingsToRow({ homeContent: { ...settings.homeContent, ...updates } });
     await persist(row);
     setSettings(prev => ({ ...prev, homeContent: { ...prev.homeContent, ...updates } }));
+  };
+
+  const updateSkills = async (skills: Skill[]) => {
+    await persist({ skills });
+    setSettings(prev => ({ ...prev, skills }));
+  };
+
+  const updateCertifications = async (certifications: Certification[]) => {
+    await persist({ certifications });
+    setSettings(prev => ({ ...prev, certifications }));
   };
 
   const checkAdminPassword = (password: string): boolean => {
@@ -238,6 +277,8 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         updateContactInfo,
         updateAboutContent,
         updateHomeContent,
+        updateSkills,
+        updateCertifications,
         checkAdminPassword,
       }}
     >
