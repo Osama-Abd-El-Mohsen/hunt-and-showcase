@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, Github, ExternalLink, FileText } from 'lucide-react';
@@ -46,6 +46,40 @@ const ProjectDetail: React.FC = () => {
   };
 
   // Section components
+  const TableauEmbed: React.FC<{ rawHtml: string }> = ({ rawHtml }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      if (containerRef.current && rawHtml) {
+        // Clear previous content
+        containerRef.current.innerHTML = '';
+
+        // Create a temporary div to parse the HTML
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = rawHtml;
+
+        // Move all children to the container
+        while (tempDiv.firstChild) {
+          containerRef.current.appendChild(tempDiv.firstChild);
+        }
+
+        // Execute scripts
+        const scripts = containerRef.current.querySelectorAll('script');
+        scripts.forEach(script => {
+          const newScript = document.createElement('script');
+          if (script.src) {
+            newScript.src = script.src;
+          } else {
+            newScript.textContent = script.textContent;
+          }
+          script.parentNode?.replaceChild(newScript, script);
+        });
+      }
+    }, [rawHtml]);
+
+    return <div ref={containerRef} className="w-full" style={{ minHeight: '600px' }} />;
+  };
+
   const renderHeroSection = () => (
     <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
       <div className="relative aspect-video rounded-xl overflow-hidden card-elevated">
@@ -157,12 +191,14 @@ const ProjectDetail: React.FC = () => {
               )}
               <div className="relative" style={{ minHeight: '400px' }}>
                 {embed.rawHtml ? (
-                  // For Tableau or other HTML+script embeds, render raw HTML
-                  <div 
-                    className="w-full"
-                    style={{ minHeight: '600px' }}
-                    dangerouslySetInnerHTML={{ __html: embed.rawHtml }}
-                  />
+                  // For Tableau or other HTML+script embeds, render with script execution
+                  embed.type === 'tableau' ?
+                    <TableauEmbed rawHtml={embed.rawHtml} /> :
+                    <div
+                      className="w-full"
+                      style={{ minHeight: '600px' }}
+                      dangerouslySetInnerHTML={{ __html: embed.rawHtml }}
+                    />
                 ) : (
                   // Standard iframe embed (Power BI, etc.)
                   <div className="aspect-video">

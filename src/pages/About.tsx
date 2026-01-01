@@ -82,36 +82,11 @@ const About: React.FC = () => {
           <h2 className="text-3xl font-bold mb-12 text-center">Experience & Education</h2>
           
           <div className="max-w-3xl mx-auto space-y-8">
-            {[
-              {
-                title: 'Senior Data Analyst',
-                company: 'Tech Solutions Inc.',
-                period: '2022 - Present',
-                description: 'Leading data analytics initiatives and building predictive models for enterprise clients.',
-              },
-              {
-                title: 'Data Analyst',
-                company: 'Analytics Pro',
-                period: '2020 - 2022',
-                description: 'Developed dashboards and automated reporting systems using Python and Tableau.',
-              },
-              {
-                title: 'Junior Data Analyst',
-                company: 'DataStart',
-                period: '2019 - 2020',
-                description: 'Started my career analyzing customer data and creating business intelligence reports.',
-              },
-              {
-                title: 'Bachelor in Computer Science',
-                company: 'Cairo University',
-                period: '2015 - 2019',
-                description: 'Specialized in data science and machine learning fundamentals.',
-              },
-            ].map((item, index) => (
-              <div key={index} className="flex gap-6 group">
+            {settings.aboutContent.experienceItems.map((item, index) => (
+              <div key={index} className="flex gap-4 md:gap-6 group">
                 <div className="flex flex-col items-center">
                   <div className="w-4 h-4 rounded-full bg-primary glow-effect" />
-                  {index < 3 && <div className="w-0.5 h-full bg-border mt-2" />}
+                  {index < settings.aboutContent.experienceItems.length - 1 && <div className="w-0.5 h-full bg-border mt-2" />}
                 </div>
                 <div className="pb-8">
                   <div className="text-sm text-primary font-medium mb-1">{item.period}</div>

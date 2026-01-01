@@ -69,6 +69,7 @@ export type Database = {
         Row: {
           about_description: string | null
           about_experience: string | null
+          about_experience_items: Json | null
           about_image_url: string | null
           about_long_description: string | null
           about_tagline: string | null
@@ -95,6 +96,7 @@ export type Database = {
         Insert: {
           about_description?: string | null
           about_experience?: string | null
+          about_experience_items?: Json | null
           about_image_url?: string | null
           about_long_description?: string | null
           about_tagline?: string | null
@@ -121,6 +123,7 @@ export type Database = {
         Update: {
           about_description?: string | null
           about_experience?: string | null
+          about_experience_items?: Json | null
           about_image_url?: string | null
           about_long_description?: string | null
           about_tagline?: string | null

@@ -8,8 +8,8 @@ const ProjectsTicker: React.FC = () => {
   // Create enough copies for seamless infinite loop
   const tickerItems = useMemo(() => {
     if (projects.length === 0) return [];
-    // Create 3 copies to ensure seamless looping
-    return [...projects, ...projects, ...projects];
+    // Create 2 copies to ensure seamless looping
+    return [...projects, ...projects];
   }, [projects]);
 
   if (projects.length === 0) return null;
@@ -65,7 +65,7 @@ const ProjectsTicker: React.FC = () => {
             transform: translateX(0);
           }
           100% {
-            transform: translateX(calc(-100% / 3));
+            transform: translateX(-100%);
           }
         }
         

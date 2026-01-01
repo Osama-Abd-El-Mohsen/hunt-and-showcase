@@ -12,12 +12,37 @@ const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
   const { settings } = useSiteSettings();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(['projects-carousel', 'skills-preview']);
 
   useEffect(() => {
     if (isReadyForPassword) {
       setShowPasswordModal(true);
     }
   }, [isReadyForPassword]);
+
+  useEffect(() => {
+    // Load widget order from localStorage
+    const savedOrder = localStorage.getItem('homeWidgetOrder');
+    if (savedOrder) {
+      try {
+        setHomeWidgetOrder(JSON.parse(savedOrder));
+      } catch (error) {
+        console.error('Error parsing home widget order:', error);
+      }
+    }
+  }, []);
+
+  // Function to render widgets based on order
+  const renderWidget = (widgetId: string) => {
+    switch (widgetId) {
+      case 'projects-carousel':
+        return <ProjectsCarousel key={widgetId} />;
+      case 'skills-preview':
+        return <SkillsPreview key={widgetId} />;
+      default:
+        return null;
+    }
+  };
 
   // Split name into first and last for side-by-side display
   const nameParts = settings.ownerName.split(' ');
@@ -27,7 +52,7 @@ const Home: React.FC = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="hero-gradient min-h-[90vh] flex items-center relative overflow-hidden">
+      <section className="bg-gradient-to-b from-background to-muted min-h-[90vh] flex items-center relative overflow-hidden">
         <div className="absolute inset-0 grid-pattern opacity-50" />
         <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse-slow" />
         <div className="absolute bottom-20 left-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse-slow" />
@@ -89,11 +114,8 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Projects Carousel */}
-      <ProjectsCarousel />
-
-      {/* Skills Preview Section */}
-      <SkillsPreview />
+      {/* Dynamic Home Widgets */}
+      {homeWidgetOrder.map(widgetId => renderWidget(widgetId))}
 
       <PasswordModal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} />
     </div>

@@ -10,6 +10,14 @@ export interface ContactInfo {
   twitter: string;
 }
 
+export interface ExperienceItem {
+  title: string;
+  company: string;
+  period: string;
+  description: string;
+  type: 'work' | 'education';
+}
+
 export interface AboutContent {
   tagline: string;
   title: string;
@@ -17,6 +25,7 @@ export interface AboutContent {
   longDescription: string;
   experience: string;
   imageUrl: string;
+  experienceItems: ExperienceItem[];
 }
 
 export interface HomeContent {
@@ -104,6 +113,36 @@ const defaultSettings: SiteSettings = {
       'With expertise in statistical analysis, machine learning, and data visualization, I help organizations unlock the full potential of their data. My approach combines technical rigor with creative problem-solving to deliver solutions that make a real impact.',
     experience: '5+',
     imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600',
+    experienceItems: [
+      {
+        title: 'Senior Data Analyst',
+        company: 'Tech Solutions Inc.',
+        period: '2022 - Present',
+        description: 'Leading data analytics initiatives and building predictive models for enterprise clients.',
+        type: 'work',
+      },
+      {
+        title: 'Data Analyst',
+        company: 'Analytics Pro',
+        period: '2020 - 2022',
+        description: 'Developed dashboards and automated reporting systems using Python and Tableau.',
+        type: 'work',
+      },
+      {
+        title: 'Junior Data Analyst',
+        company: 'DataStart',
+        period: '2019 - 2020',
+        description: 'Started my career analyzing customer data and creating business intelligence reports.',
+        type: 'work',
+      },
+      {
+        title: 'Bachelor in Computer Science',
+        company: 'Cairo University',
+        period: '2015 - 2019',
+        description: 'Specialized in data science and machine learning fundamentals.',
+        type: 'education',
+      },
+    ],
   },
   homeContent: {
     tagline: 'Data Analyst & Insights Specialist',
@@ -143,6 +182,7 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
       longDescription: (row.about_long_description as string) || defaultSettings.aboutContent.longDescription,
       experience: (row.about_experience as string) || defaultSettings.aboutContent.experience,
       imageUrl: (row.about_image_url as string) || defaultSettings.aboutContent.imageUrl,
+      experienceItems: (row.about_experience_items as ExperienceItem[]) || defaultSettings.aboutContent.experienceItems,
     },
     homeContent: {
       tagline: (row.home_tagline as string) || defaultSettings.homeContent.tagline,
@@ -180,6 +220,7 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
     if (s.aboutContent.longDescription !== undefined) row.about_long_description = s.aboutContent.longDescription;
     if (s.aboutContent.experience !== undefined) row.about_experience = s.aboutContent.experience;
     if (s.aboutContent.imageUrl !== undefined) row.about_image_url = s.aboutContent.imageUrl;
+    if (s.aboutContent.experienceItems !== undefined) row.about_experience_items = s.aboutContent.experienceItems;
   }
   if (s.homeContent) {
     if (s.homeContent.tagline !== undefined) row.home_tagline = s.homeContent.tagline;

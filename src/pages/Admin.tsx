@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useProjects, Project, ProjectEmbed, ProjectSectionType } from '@/contexts/ProjectsContext';
-import { useSiteSettings, Skill, Certification } from '@/contexts/SiteSettingsContext';
+import { useSiteSettings, Skill, Certification, ExperienceItem } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -90,10 +90,14 @@ const Admin: React.FC = () => {
   const [aboutLongDescription, setAboutLongDescription] = useState(settings.aboutContent.longDescription);
   const [aboutExperience, setAboutExperience] = useState(settings.aboutContent.experience);
   const [aboutImageUrl, setAboutImageUrl] = useState(settings.aboutContent.imageUrl);
+  const [experienceItems, setExperienceItems] = useState<ExperienceItem[]>(settings.aboutContent.experienceItems);
 
   // Home form states
   const [homeTagline, setHomeTagline] = useState(settings.homeContent.tagline);
   const [homeDescription, setHomeDescription] = useState(settings.homeContent.description);
+
+  // Home layout states
+  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(['projects-carousel', 'skills-preview']);
 
   // Skills form states
   const [skills, setSkills] = useState<Skill[]>(settings.skills);
@@ -121,6 +125,7 @@ const Admin: React.FC = () => {
     setAboutLongDescription(settings.aboutContent.longDescription);
     setAboutExperience(settings.aboutContent.experience);
     setAboutImageUrl(settings.aboutContent.imageUrl);
+    setExperienceItems(settings.aboutContent.experienceItems);
     setHomeTagline(settings.homeContent.tagline);
     setHomeDescription(settings.homeContent.description);
     setSkills(settings.skills);
@@ -147,8 +152,9 @@ const Admin: React.FC = () => {
       setEditingId(project.id);
       // Convert embeds back to text format for editing
       const embedsText = project.embeds?.map(e => {
-        if (e.rawHtml) return e.rawHtml;
-        if (e.url) return `${e.title || ''}|${e.url}`;
+        const enabledMark = e.enabled !== false ? '[x]' : '[ ]';
+        if (e.rawHtml) return `${enabledMark} ${e.rawHtml}`;
+        if (e.url) return `${enabledMark} ${e.title || ''}|${e.url}`;
         return '';
       }).filter(Boolean).join('\n---\n') || '';
       
@@ -180,40 +186,45 @@ const Admin: React.FC = () => {
       .map(block => block.trim())
       .filter(Boolean)
       .map(block => {
+        // Check for enabled/disabled marker at the beginning
+        const enabledMatch = block.match(/^\s*\[([x\s])\]\s*/i);
+        const isEnabled = enabledMatch ? enabledMatch[1].toLowerCase() === 'x' : true; // Default to enabled
+        const cleanBlock = enabledMatch ? block.replace(/^\s*\[([x\s])\]\s*/, '').trim() : block.trim();
+        
         // Check if it's a Tableau embed (contains tableauPlaceholder or tableauViz)
-        if (block.toLowerCase().includes('tableauplacholder') || 
-            block.toLowerCase().includes('tableauviz') ||
-            (block.includes('<div') && block.includes('<script'))) {
+        if (cleanBlock.toLowerCase().includes('tableauplacholder') || 
+            cleanBlock.toLowerCase().includes('tableauviz') ||
+            (cleanBlock.includes('<div') && cleanBlock.includes('<script'))) {
           // Tableau or complex HTML embed - store raw HTML
-          const titleMatch = block.match(/alt\s*=\s*(["'])(.*?)\1/i);
+          const titleMatch = cleanBlock.match(/alt\s*=\s*(["'])(.*?)\1/i);
           return { 
             title: titleMatch?.[2] || 'Tableau Dashboard', 
             url: '', 
-            rawHtml: block,
+            rawHtml: cleanBlock,
             type: 'tableau' as const,
-            enabled: true 
+            enabled: isEnabled 
           };
         }
         
         // Check for iframe (Power BI)
-        if (block.toLowerCase().includes('<iframe')) {
-          const srcMatch = block.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
-          const titleMatch = block.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
+        if (cleanBlock.toLowerCase().includes('<iframe')) {
+          const srcMatch = cleanBlock.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
+          const titleMatch = cleanBlock.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
           const src = srcMatch?.[2]?.trim();
           const title = titleMatch?.[2]?.trim();
           return { 
             title: title || undefined, 
             url: src || '', 
             type: 'powerbi' as const,
-            enabled: true 
+            enabled: isEnabled 
           };
         }
 
         // Simple title|url format
-        const [titlePart, urlPart] = block.split('|');
+        const [titlePart, urlPart] = cleanBlock.split('|');
         const title = titlePart?.trim();
         const url = (urlPart || titlePart)?.trim();
-        return { title: title || undefined, url: url || '', type: 'iframe' as const, enabled: true };
+        return { title: title || undefined, url: url || '', type: 'iframe' as const, enabled: isEnabled };
       })
       .filter(e => e.url || e.rawHtml);
 
@@ -228,7 +239,7 @@ const Admin: React.FC = () => {
       link: formData.link || undefined,
       github: formData.github || undefined,
       markdownContent: formData.markdownContent || undefined,
-      embeds: embeds.length > 0 ? embeds : undefined,
+      embeds: embeds,
       gallery: gallery.length > 0 ? gallery : undefined,
       sectionOrder: formData.sectionOrder,
     };
@@ -289,6 +300,7 @@ const Admin: React.FC = () => {
       longDescription: aboutLongDescription,
       experience: aboutExperience,
       imageUrl: aboutImageUrl,
+      experienceItems: experienceItems,
     });
     toast.success('About settings saved');
   };
@@ -299,6 +311,12 @@ const Admin: React.FC = () => {
       description: homeDescription,
     });
     toast.success('Home settings saved');
+  };
+
+  const saveHomeLayoutSettings = async () => {
+    // For now, we'll store this in localStorage or we could extend the settings API
+    localStorage.setItem('homeWidgetOrder', JSON.stringify(homeWidgetOrder));
+    toast.success('Home layout saved');
   };
 
   const saveSkillsSettings = async () => {
@@ -382,6 +400,10 @@ const Admin: React.FC = () => {
             <TabsTrigger value="contact" className="flex items-center gap-2">
               <Mail className="h-4 w-4" />
               <span className="hidden sm:inline">Contact</span>
+            </TabsTrigger>
+            <TabsTrigger value="homelayout" className="flex items-center gap-2">
+              <GripVertical className="h-4 w-4" />
+              <span className="hidden sm:inline">Home Layout</span>
             </TabsTrigger>
           </TabsList>
 
@@ -608,6 +630,110 @@ const Admin: React.FC = () => {
                 Save About Settings
               </Button>
             </div>
+
+            {/* Experience & Education Items */}
+            <div className="card-elevated p-6 space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">Experience & Education</h2>
+                <Button onClick={() => setExperienceItems([...experienceItems, { title: '', company: '', period: '', description: '', type: 'work' }])} size="sm">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Item
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                {experienceItems.map((item, index) => (
+                  <div key={index} className="border border-border rounded-lg p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">Item {index + 1}</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setExperienceItems(experienceItems.filter((_, i) => i !== index))}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Title</label>
+                        <Input
+                          value={item.title}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems];
+                            newItems[index].title = e.target.value;
+                            setExperienceItems(newItems);
+                          }}
+                          placeholder="Senior Data Analyst"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Company/Institution</label>
+                        <Input
+                          value={item.company}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems];
+                            newItems[index].company = e.target.value;
+                            setExperienceItems(newItems);
+                          }}
+                          placeholder="Tech Solutions Inc."
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Period</label>
+                        <Input
+                          value={item.period}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems];
+                            newItems[index].period = e.target.value;
+                            setExperienceItems(newItems);
+                          }}
+                          placeholder="2022 - Present"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Type</label>
+                        <select
+                          value={item.type}
+                          onChange={(e) => {
+                            const newItems = [...experienceItems];
+                            newItems[index].type = e.target.value as 'work' | 'education';
+                            setExperienceItems(newItems);
+                          }}
+                          className="w-full px-3 py-2 border border-border rounded-md bg-background"
+                        >
+                          <option value="work">Work Experience</option>
+                          <option value="education">Education</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Description</label>
+                      <Textarea
+                        value={item.description}
+                        onChange={(e) => {
+                          const newItems = [...experienceItems];
+                          newItems[index].description = e.target.value;
+                          setExperienceItems(newItems);
+                        }}
+                        rows={3}
+                        placeholder="Describe your role and achievements..."
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <Button onClick={saveAboutSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Experience & Education
+              </Button>
+            </div>
           </TabsContent>
 
           {/* Home Tab */}
@@ -638,6 +764,72 @@ const Admin: React.FC = () => {
               <Button onClick={saveHomeSettings}>
                 <Save className="mr-2 h-4 w-4" />
                 Save Home Settings
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Home Layout Tab */}
+          <TabsContent value="homelayout" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">Home Page Layout</h2>
+              <p className="text-muted-foreground">Reorder the widgets that appear on your home page below the hero section.</p>
+              
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Widget Order</h3>
+                <p className="text-sm text-muted-foreground">Drag or use arrows to reorder home page widgets</p>
+                
+                <div className="space-y-3">
+                  {homeWidgetOrder.map((widget, index) => (
+                    <div key={widget} className="flex items-center gap-3 p-4 rounded-lg bg-secondary/50 border border-border">
+                      <GripVertical className="h-5 w-5 text-muted-foreground" />
+                      <div className="flex-1">
+                        <span className="font-medium capitalize">
+                          {widget === 'projects-carousel' ? 'Projects Carousel' : 
+                           widget === 'skills-preview' ? 'Skills Preview' : widget}
+                        </span>
+                        <p className="text-sm text-muted-foreground">
+                          {widget === 'projects-carousel' ? 'Featured projects slideshow' : 
+                           widget === 'skills-preview' ? 'Skills and expertise overview' : ''}
+                        </p>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          disabled={index === 0}
+                          onClick={() => {
+                            const newOrder = [...homeWidgetOrder];
+                            [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
+                            setHomeWidgetOrder(newOrder);
+                          }}
+                        >
+                          <ArrowUp className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          disabled={index === homeWidgetOrder.length - 1}
+                          onClick={() => {
+                            const newOrder = [...homeWidgetOrder];
+                            [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+                            setHomeWidgetOrder(newOrder);
+                          }}
+                        >
+                          <ArrowDown className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Button onClick={saveHomeLayoutSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Layout
               </Button>
             </div>
           </TabsContent>
@@ -927,11 +1119,11 @@ const Admin: React.FC = () => {
                 name="embeds"
                 value={formData.embeds}
                 onChange={handleChange}
-                placeholder={`Power BI example:\n<iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n<div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\nDashboard Name|https://example.com/embed`}
+                placeholder={`Power BI example:\n[x] <iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n[x] <div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\n[x] Dashboard Name|https://example.com/embed\n[ ] Disabled Dashboard|https://example.com/embed`}
                 rows={8}
                 className="font-mono text-sm"
               />
-              <p className="text-xs text-muted-foreground mt-1">Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
+              <p className="text-xs text-muted-foreground mt-1">Use [x] to enable or [ ] to disable embeds. Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
             </div>
 
             <div>

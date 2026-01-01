@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,14 +7,39 @@ import { useProjects } from '@/contexts/ProjectsContext';
 const ProjectsCarousel: React.FC = () => {
   const { projects } = useProjects();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
   if (projects.length === 0) return null;
 
+  // Auto-slide functionality
+  useEffect(() => {
+    if (projects.length <= 1 || !isAutoPlaying) return;
+
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev === projects.length - 1 ? 0 : prev + 1));
+    }, 5000); // Change slide every 5 seconds
+
+    return () => clearInterval(interval);
+  }, [projects.length, isAutoPlaying]);
+
+  // Resume auto-play after user inactivity
+  useEffect(() => {
+    if (isAutoPlaying) return;
+
+    const timeout = setTimeout(() => {
+      setIsAutoPlaying(true);
+    }, 10000); // Resume after 10 seconds of inactivity
+
+    return () => clearTimeout(timeout);
+  }, [isAutoPlaying]);
+
   const goToPrevious = () => {
+    setIsAutoPlaying(false); // Pause auto-play when user interacts
     setCurrentIndex((prev) => (prev === 0 ? projects.length - 1 : prev - 1));
   };
 
   const goToNext = () => {
+    setIsAutoPlaying(false); // Pause auto-play when user interacts
     setCurrentIndex((prev) => (prev === projects.length - 1 ? 0 : prev + 1));
   };
 
@@ -44,7 +69,7 @@ const ProjectsCarousel: React.FC = () => {
           <Button
             variant="outline"
             size="icon"
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 -translate-x-1/2 md:-translate-x-full bg-background/80 backdrop-blur-sm"
+            className="absolute left-2 md:left-0 top-1/2 -translate-y-1/2 z-10 -translate-x-1/2 md:-translate-x-full bg-background/80 backdrop-blur-sm"
             onClick={goToPrevious}
           >
             <ChevronLeft className="h-6 w-6" />
@@ -53,7 +78,7 @@ const ProjectsCarousel: React.FC = () => {
           <Button
             variant="outline"
             size="icon"
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 translate-x-1/2 md:translate-x-full bg-background/80 backdrop-blur-sm"
+            className="absolute right-2 md:right-0 top-1/2 -translate-y-1/2 z-10 translate-x-1/2 md:translate-x-full bg-background/80 backdrop-blur-sm"
             onClick={goToNext}
           >
             <ChevronRight className="h-6 w-6" />
@@ -108,7 +133,10 @@ const ProjectsCarousel: React.FC = () => {
             {projects.map((_, index) => (
               <button
                 key={index}
-                onClick={() => setCurrentIndex(index)}
+                onClick={() => {
+                  setIsAutoPlaying(false); // Pause auto-play when user interacts
+                  setCurrentIndex(index);
+                }}
                 className={`w-2 h-2 rounded-full transition-all ${
                   index === currentIndex
                     ? 'bg-primary w-6'

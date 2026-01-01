@@ -8,10 +8,41 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    storage: localStorage,
-    persistSession: true,
-    autoRefreshToken: true,
-  }
-});
+// Fallback stub to avoid runtime crashes when env vars are missing in local/dev preview
+let supabaseClient: ReturnType<typeof createClient<Database>> | any;
+
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  console.warn('Supabase env vars missing - using stubbed client (data will be empty)');
+
+  const makeBuilder = () => {
+    const builder = {
+      select: () => builder,
+      insert: async () => ({ data: null, error: null }),
+      update: async () => ({ data: null, error: null }),
+      delete: async () => ({ data: null, error: null }),
+      eq: () => builder,
+      order: async () => ({ data: [], error: null }),
+      limit: () => builder,
+      maybeSingle: async () => ({ data: null, error: null }),
+      single: async () => ({ data: null, error: null }),
+    };
+    return builder;
+  };
+
+  supabaseClient = {
+    from: () => makeBuilder(),
+    auth: {
+      getSession: async () => ({ data: null, error: null }),
+    },
+  } as const;
+} else {
+  supabaseClient = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: {
+      storage: localStorage,
+      persistSession: true,
+      autoRefreshToken: true,
+    }
+  });
+}
+
+export const supabase = supabaseClient;
