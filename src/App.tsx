@@ -29,7 +29,7 @@ const App = () => (
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <BrowserRouter>
+              <BrowserRouter basename="/hunt-and-showcase">
                 <Navbar />
                 <main className="min-h-screen">
                   <Routes>
