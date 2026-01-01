@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Github, Linkedin, Twitter, Mail } from 'lucide-react';
+import { Github, Linkedin, Mail } from 'lucide-react';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
@@ -39,17 +39,6 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 aria-label="LinkedIn"
               >
                 <Linkedin className="h-5 w-5" />
-              </a>
-            )}
-            {settings.contactInfo.twitter && settings.contactInfo.twitter !== '#' && (
-              <a 
-                href={settings.contactInfo.twitter}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
-                aria-label="Twitter"
-              >
-                <Twitter className="h-5 w-5" />
               </a>
             )}
             {settings.contactInfo.email && (

@@ -128,33 +128,52 @@ const ProjectDetail: React.FC = () => {
 
   const renderEmbedsSection = () => {
     if (!project.embeds || project.embeds.length === 0) return null;
+    
+    // Filter only enabled embeds (default to enabled if not specified)
+    const enabledEmbeds = project.embeds.filter(embed => embed.enabled !== false);
+    if (enabledEmbeds.length === 0) return null;
+    
     return (
       <section key="embeds" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">Dashboard & Reports</h2>
         <div className="space-y-8">
-          {project.embeds.map((embed, index) => (
+          {enabledEmbeds.map((embed, index) => (
             <div key={index} className="card-elevated overflow-hidden">
               {embed.title && (
                 <div className="p-4 border-b border-border flex items-center justify-between">
                   <h3 className="font-semibold">{embed.title}</h3>
-                  <a 
-                    href={embed.url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline text-sm flex items-center gap-1"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                    Open in new tab
-                  </a>
+                  {embed.url && (
+                    <a 
+                      href={embed.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline text-sm flex items-center gap-1"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      Open in new tab
+                    </a>
+                  )}
                 </div>
               )}
-              <div className="aspect-video relative">
-                <iframe
-                  src={getEmbedUrl(embed.url, embed.type)}
-                  title={embed.title || `Embed ${index + 1}`}
-                  className="w-full h-full border-0"
-                  allowFullScreen
-                />
+              <div className="relative" style={{ minHeight: '400px' }}>
+                {embed.rawHtml ? (
+                  // For Tableau or other HTML+script embeds, render raw HTML
+                  <div 
+                    className="w-full"
+                    style={{ minHeight: '600px' }}
+                    dangerouslySetInnerHTML={{ __html: embed.rawHtml }}
+                  />
+                ) : (
+                  // Standard iframe embed (Power BI, etc.)
+                  <div className="aspect-video">
+                    <iframe
+                      src={getEmbedUrl(embed.url, embed.type)}
+                      title={embed.title || `Embed ${index + 1}`}
+                      className="w-full h-full border-0"
+                      allowFullScreen
+                    />
+                  </div>
+                )}
               </div>
             </div>
           ))}

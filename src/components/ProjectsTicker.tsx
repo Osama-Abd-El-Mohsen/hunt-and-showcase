@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useProjects } from '@/contexts/ProjectsContext';
 
 const ProjectsTicker: React.FC = () => {
   const { projects } = useProjects();
 
+  // Create enough copies for seamless infinite loop
+  const tickerItems = useMemo(() => {
+    if (projects.length === 0) return [];
+    // Create 3 copies to ensure seamless looping
+    return [...projects, ...projects, ...projects];
+  }, [projects]);
+
   if (projects.length === 0) return null;
 
   // Calculate animation duration based on project count
-  const animationDuration = Math.max(20, projects.length * 10);
+  const animationDuration = Math.max(30, projects.length * 8);
 
   return (
     <section className="py-12 bg-secondary/30 border-y border-border/50 overflow-hidden">
@@ -22,14 +29,10 @@ const ProjectsTicker: React.FC = () => {
         <div 
           className="ticker-track flex gap-8"
           style={{
-            animationDuration: `${animationDuration}s`,
-            animationTimingFunction: 'linear',
-            animationIterationCount: 'infinite',
-            animationName: 'ticker-scroll',
+            animation: `ticker-scroll ${animationDuration}s linear infinite`,
           }}
         >
-          {/* Render projects twice for seamless infinite loop */}
-          {[...projects, ...projects].map((project, index) => (
+          {tickerItems.map((project, index) => (
             <Link
               key={`${project.id}-${index}`}
               to={`/projects/${project.id}`}
@@ -62,7 +65,7 @@ const ProjectsTicker: React.FC = () => {
             transform: translateX(0);
           }
           100% {
-            transform: translateX(-50%);
+            transform: translateX(calc(-100% / 3));
           }
         }
         

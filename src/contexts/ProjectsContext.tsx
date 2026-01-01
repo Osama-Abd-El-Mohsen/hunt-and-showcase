@@ -10,6 +10,8 @@ export interface ProjectEmbed {
   title?: string;
   url: string;
   type?: 'powerbi' | 'tableau' | 'iframe' | 'other';
+  rawHtml?: string; // For Tableau embeds that require full HTML+script
+  enabled?: boolean; // Toggle to show/hide embed
 }
 
 export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery';
