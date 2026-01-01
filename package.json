@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "npm run build && gh-pages -d dist"
+    "install": "npm install --save-dev gh-pages"
+    "run": "npm run deploy"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
