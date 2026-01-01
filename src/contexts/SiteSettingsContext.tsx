@@ -35,6 +35,7 @@ export interface Certification {
   title: string;
   issuer: string;
   year: string;
+  imageUrl?: string;
 }
 
 export interface SiteSettings {

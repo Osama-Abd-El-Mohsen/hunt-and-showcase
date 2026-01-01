@@ -145,6 +145,13 @@ const Admin: React.FC = () => {
   const handleOpenForm = (project?: Project) => {
     if (project) {
       setEditingId(project.id);
+      // Convert embeds back to text format for editing
+      const embedsText = project.embeds?.map(e => {
+        if (e.rawHtml) return e.rawHtml;
+        if (e.url) return `${e.title || ''}|${e.url}`;
+        return '';
+      }).filter(Boolean).join('\n---\n') || '';
+      
       setFormData({
         title: project.title,
         description: project.description,
@@ -154,7 +161,7 @@ const Admin: React.FC = () => {
         link: project.link || '',
         github: project.github || '',
         markdownContent: project.markdownContent || '',
-        embeds: project.embeds?.map(e => `${e.title || ''}|${e.url}`).join('\n') || '',
+        embeds: embedsText,
         gallery: project.gallery?.join('\n') || '',
         sectionOrder: project.sectionOrder || [...defaultSectionOrder],
       });
@@ -169,24 +176,46 @@ const Admin: React.FC = () => {
     e.preventDefault();
     
     const embeds: ProjectEmbed[] = formData.embeds
-      .split('\n')
-      .map(line => line.trim())
+      .split('\n---\n')
+      .map(block => block.trim())
       .filter(Boolean)
-      .map(line => {
-        if (line.toLowerCase().includes('<iframe')) {
-          const srcMatch = line.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
-          const titleMatch = line.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
+      .map(block => {
+        // Check if it's a Tableau embed (contains tableauPlaceholder or tableauViz)
+        if (block.toLowerCase().includes('tableauplacholder') || 
+            block.toLowerCase().includes('tableauviz') ||
+            (block.includes('<div') && block.includes('<script'))) {
+          // Tableau or complex HTML embed - store raw HTML
+          const titleMatch = block.match(/alt\s*=\s*(["'])(.*?)\1/i);
+          return { 
+            title: titleMatch?.[2] || 'Tableau Dashboard', 
+            url: '', 
+            rawHtml: block,
+            type: 'tableau' as const,
+            enabled: true 
+          };
+        }
+        
+        // Check for iframe (Power BI)
+        if (block.toLowerCase().includes('<iframe')) {
+          const srcMatch = block.match(/\ssrc\s*=\s*(["'])(.*?)\1/i);
+          const titleMatch = block.match(/\stitle\s*=\s*(["'])(.*?)\1/i);
           const src = srcMatch?.[2]?.trim();
           const title = titleMatch?.[2]?.trim();
-          return { title: title || undefined, url: src || '' };
+          return { 
+            title: title || undefined, 
+            url: src || '', 
+            type: 'powerbi' as const,
+            enabled: true 
+          };
         }
 
-        const [titlePart, urlPart] = line.split('|');
+        // Simple title|url format
+        const [titlePart, urlPart] = block.split('|');
         const title = titlePart?.trim();
         const url = (urlPart || titlePart)?.trim();
-        return { title: title || undefined, url: url || '' };
+        return { title: title || undefined, url: url || '', type: 'iframe' as const, enabled: true };
       })
-      .filter(e => e.url);
+      .filter(e => e.url || e.rawHtml);
 
     const gallery = formData.gallery.split('\n').map(s => s.trim()).filter(Boolean);
     
@@ -682,8 +711,8 @@ const Admin: React.FC = () => {
               
               <div className="space-y-4">
                 {certifications.map((cert, index) => (
-                  <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
-                    <div className="flex-1 grid sm:grid-cols-3 gap-4">
+                  <div key={index} className="flex items-start gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
+                    <div className="flex-1 grid sm:grid-cols-2 gap-4">
                       <Input
                         value={cert.title}
                         onChange={(e) => updateCertification(index, 'title', e.target.value)}
@@ -699,11 +728,16 @@ const Admin: React.FC = () => {
                         onChange={(e) => updateCertification(index, 'year', e.target.value)}
                         placeholder="Year"
                       />
+                      <Input
+                        value={cert.imageUrl || ''}
+                        onChange={(e) => updateCertification(index, 'imageUrl', e.target.value)}
+                        placeholder="Image URL (optional)"
+                      />
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="text-destructive hover:text-destructive"
+                      className="text-destructive hover:text-destructive mt-1"
                       onClick={() => removeCertification(index)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -887,16 +921,17 @@ const Admin: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium mb-2">
-                Embeds (optional). Use <span className="font-mono">Title|URL</span>, or paste a full <span className="font-mono">&lt;iframe ...&gt;</span> snippet.
+                Embeds (optional). Supports Power BI <span className="font-mono">&lt;iframe&gt;</span> and Tableau embeds. Separate multiple embeds with <span className="font-mono">---</span> on a new line.
               </label>
               <Textarea
                 name="embeds"
                 value={formData.embeds}
                 onChange={handleChange}
-                placeholder={`SuperStore Sales Analysis|https://app.powerbi.com/view?r=...\n<iframe title="SuperStore Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>`}
-                rows={4}
+                placeholder={`Power BI example:\n<iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n<div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\nDashboard Name|https://example.com/embed`}
+                rows={8}
                 className="font-mono text-sm"
               />
+              <p className="text-xs text-muted-foreground mt-1">Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
             </div>
 
             <div>

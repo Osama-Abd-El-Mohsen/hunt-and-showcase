@@ -1,36 +1,9 @@
-import React, { useState } from 'react';
-import { Send, Mail, MapPin, Phone, Linkedin, Github, Twitter } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import React from 'react';
+import { Mail, MapPin, Phone, Linkedin, Github } from 'lucide-react';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
-import { toast } from 'sonner';
 
 const Contact: React.FC = () => {
   const { settings } = useSiteSettings();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast.success("Message sent successfully! I'll get back to you soon.");
-    setFormData({ name: '', email: '', subject: '', message: '' });
-    setIsSubmitting(false);
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
-  };
 
   return (
     <div className="min-h-screen pt-20">
@@ -50,37 +23,46 @@ const Contact: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
-            {/* Contact Info */}
-            <div className="animate-slide-up">
-              <h2 className="text-2xl font-bold mb-6">Contact Information</h2>
-              <p className="text-muted-foreground mb-8">
-                Feel free to reach out through any of these channels. I typically respond within 24 hours.
-              </p>
+          <div className="max-w-2xl mx-auto animate-slide-up">
+            <h2 className="text-2xl font-bold mb-6 text-center">Contact Information</h2>
+            <p className="text-muted-foreground mb-8 text-center">
+              Feel free to reach out through any of these channels. I typically respond within 24 hours.
+            </p>
 
-              <div className="space-y-6 mb-8">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+            <div className="grid sm:grid-cols-2 gap-6 mb-8">
+              {settings.contactInfo.email && (
+                <a 
+                  href={`mailto:${settings.contactInfo.email}`}
+                  className="card-elevated p-6 flex items-center gap-4 hover:border-primary/50 transition-colors"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <Mail className="h-5 w-5 text-primary" />
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground">Email</div>
-                    <div className="font-medium">{settings.contactInfo.email}</div>
+                    <div className="font-medium break-all">{settings.contactInfo.email}</div>
                   </div>
-                </div>
+                </a>
+              )}
 
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+              {settings.contactInfo.phone && (
+                <a 
+                  href={`tel:${settings.contactInfo.phone}`}
+                  className="card-elevated p-6 flex items-center gap-4 hover:border-primary/50 transition-colors"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <Phone className="h-5 w-5 text-primary" />
                   </div>
                   <div>
                     <div className="text-sm text-muted-foreground">Phone</div>
                     <div className="font-medium">{settings.contactInfo.phone}</div>
                   </div>
-                </div>
+                </a>
+              )}
 
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+              {settings.contactInfo.location && (
+                <div className="card-elevated p-6 flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <MapPin className="h-5 w-5 text-primary" />
                   </div>
                   <div>
@@ -88,112 +70,33 @@ const Contact: React.FC = () => {
                     <div className="font-medium">{settings.contactInfo.location}</div>
                   </div>
                 </div>
-              </div>
+              )}
+            </div>
 
-              <div>
-                <h3 className="font-semibold mb-4">Follow Me</h3>
-                <div className="flex gap-3">
+            <div className="text-center">
+              <h3 className="font-semibold mb-4">Follow Me</h3>
+              <div className="flex justify-center gap-3">
+                {settings.contactInfo.linkedin && settings.contactInfo.linkedin !== '#' && (
                   <a 
                     href={settings.contactInfo.linkedin} 
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
+                    className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
                   >
                     <Linkedin className="h-5 w-5" />
                   </a>
+                )}
+                {settings.contactInfo.github && settings.contactInfo.github !== '#' && (
                   <a 
                     href={settings.contactInfo.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
+                    className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
                   >
                     <Github className="h-5 w-5" />
                   </a>
-                  <a 
-                    href={settings.contactInfo.twitter}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
-                  >
-                    <Twitter className="h-5 w-5" />
-                  </a>
-                </div>
+                )}
               </div>
-            </div>
-
-            {/* Contact Form */}
-            <div className="card-elevated p-8 animate-slide-up" style={{ animationDelay: '0.1s' }}>
-              <h2 className="text-2xl font-bold mb-6">Send a Message</h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="name" className="block text-sm font-medium mb-2">
-                      Name
-                    </label>
-                    <Input
-                      id="name"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="Your name"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="email" className="block text-sm font-medium mb-2">
-                      Email
-                    </label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="your@email.com"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="subject" className="block text-sm font-medium mb-2">
-                    Subject
-                  </label>
-                  <Input
-                    id="subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    placeholder="What's this about?"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium mb-2">
-                    Message
-                  </label>
-                  <Textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    placeholder="Your message..."
-                    rows={5}
-                    required
-                  />
-                </div>
-
-                <Button type="submit" className="w-full glow-effect" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    'Sending...'
-                  ) : (
-                    <>
-                      Send Message <Send className="ml-2 h-4 w-4" />
-                    </>
-                  )}
-                </Button>
-              </form>
             </div>
           </div>
         </div>
