@@ -12,7 +12,15 @@ const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
   const { settings } = useSiteSettings();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(['projects-carousel', 'skills-preview']);
+  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(
+    settings.homeWidgetOrder || ['projects-carousel', 'skills-preview', 'about-section', 'contact-section']
+  );
+  const [widgetTitles, setWidgetTitles] = useState(settings.widgetTitles || {
+    'projects-carousel': 'Featured Projects',
+    'skills-preview': 'Skills & Expertise',
+    'about-section': 'About Me',
+    'contact-section': 'Get In Touch',
+  });
 
   useEffect(() => {
     if (isReadyForPassword) {
@@ -23,6 +31,7 @@ const Home: React.FC = () => {
   useEffect(() => {
     // Load widget order from localStorage
     const savedOrder = localStorage.getItem('homeWidgetOrder');
+    const savedTitles = localStorage.getItem('widgetTitles');
     if (savedOrder) {
       try {
         setHomeWidgetOrder(JSON.parse(savedOrder));
@@ -30,24 +39,157 @@ const Home: React.FC = () => {
         console.error('Error parsing home widget order:', error);
       }
     }
+    if (savedTitles) {
+      try {
+        setWidgetTitles(JSON.parse(savedTitles));
+      } catch (error) {
+        console.error('Error parsing widget titles:', error);
+      }
+    }
   }, []);
 
-  // Function to render widgets based on order
-  const renderWidget = (widgetId: string) => {
-    switch (widgetId) {
-      case 'projects-carousel':
-        return <ProjectsCarousel key={widgetId} />;
-      case 'skills-preview':
-        return <SkillsPreview key={widgetId} />;
-      default:
-        return null;
-    }
-  };
+  // Section heading wrapper for widgets
+  const SectionHeader: React.FC<{ title: string; eyebrow?: string; align?: 'left' | 'center' }> = ({ title, eyebrow, align = 'left' }) => (
+    <div className={`mb-8 ${align === 'center' ? 'text-center' : ''}`}>
+      {eyebrow && (
+        <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
+          {eyebrow}
+        </span>
+      )}
+      <h2 className="text-3xl md:text-4xl font-bold">{title}</h2>
+    </div>
+  );
+
+  // About Section
+  const AboutSection: React.FC<{ title?: string }> = ({ title }) => (
+    <section className="py-20 md:py-32 bg-card/50 border-y border-border/50">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="grid md:grid-cols-2 gap-12 items-center">
+          <div>
+            <SectionHeader title={title || 'About Me'} eyebrow="About Me" />
+            <p className="text-lg text-muted-foreground mb-4">
+              {settings.aboutContent.description}
+            </p>
+            <p className="text-muted-foreground mb-8">
+              {settings.aboutContent.longDescription}
+            </p>
+            <div className="flex items-center gap-8 mb-8">
+              <div>
+                <p className="text-3xl font-bold text-primary">{settings.aboutContent.experience}</p>
+                <p className="text-sm text-muted-foreground">Years Experience</p>
+              </div>
+            </div>
+            <Button asChild size="lg" className="glow-effect">
+              <Link to="/about">
+                Learn More <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+          <div className="space-y-6">
+            {settings.aboutContent.experienceItems.slice(0, 3).map((item, idx) => (
+              <div key={idx} className="p-6 rounded-xl card-elevated border border-border/50 hover:border-primary/30 transition-colors">
+                <div className="flex items-start gap-4">
+                  <div className={`h-3 w-3 rounded-full mt-2 flex-shrink-0 ${
+                    item.type === 'work' ? 'bg-primary' : 'bg-accent'
+                  }`} />
+                  <div className="flex-1">
+                    <h3 className="font-semibold">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground">{item.company} • {item.period}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
+  // Contact Section
+  const ContactSection: React.FC<{ title?: string }> = ({ title }) => (
+    <section className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/20">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="max-w-3xl mx-auto text-center">
+          <SectionHeader title={title || "Let's Connect"} eyebrow="Get In Touch" align="center" />
+          <p className="text-lg text-muted-foreground mb-12">
+            Have a question or want to work together? Feel free to reach out!
+          </p>
+
+          <div className="grid md:grid-cols-3 gap-6 mb-12">
+            {settings.contactInfo.email && (
+              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
+                <p className="text-sm text-muted-foreground mb-2">Email</p>
+                <a href={`mailto:${settings.contactInfo.email}`} className="text-primary font-semibold hover:underline break-all">
+                  {settings.contactInfo.email}
+                </a>
+              </div>
+            )}
+            {settings.contactInfo.phone && (
+              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
+                <p className="text-sm text-muted-foreground mb-2">Phone</p>
+                <a href={`tel:${settings.contactInfo.phone}`} className="text-primary font-semibold hover:underline">
+                  {settings.contactInfo.phone}
+                </a>
+              </div>
+            )}
+            {settings.contactInfo.location && (
+              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
+                <p className="text-sm text-muted-foreground mb-2">Location</p>
+                <p className="text-primary font-semibold">{settings.contactInfo.location}</p>
+              </div>
+            )}
+          </div>
+
+          <Button asChild size="lg" className="glow-effect">
+            <Link to="/contact">
+              Send Message <ArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
 
   // Split name into first and last for side-by-side display
   const nameParts = settings.ownerName.split(' ');
   const firstName = nameParts[0] || '';
   const lastName = nameParts.slice(1).join(' ') || '';
+
+  // Function to render widgets based on order
+  const renderWidget = (widgetId: string) => {
+    switch (widgetId) {
+      case 'projects-carousel':
+        return (
+          <section
+            key={widgetId}
+            className="py-20 md:py-32 bg-card/50 border-y border-border/50"
+          >
+            <div className="container mx-auto px-4 md:px-6">
+              <SectionHeader title={widgetTitles['projects-carousel']} eyebrow="Featured" />
+              <ProjectsCarousel />
+            </div>
+          </section>
+        );
+      case 'skills-preview':
+        return (
+          <section
+            key={widgetId}
+            className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/30 border-y border-border/50"
+          >
+            <div className="container mx-auto px-4 md:px-6">
+              <SectionHeader title={widgetTitles['skills-preview']} eyebrow="Skills" />
+              <SkillsPreview />
+            </div>
+          </section>
+        );
+      case 'about-section':
+        return <AboutSection key={widgetId} title={widgetTitles['about-section']} />;
+      case 'contact-section':
+        return <ContactSection key={widgetId} title={widgetTitles['contact-section']} />;
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="min-h-screen">

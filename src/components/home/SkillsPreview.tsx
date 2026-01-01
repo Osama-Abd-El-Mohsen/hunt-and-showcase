@@ -9,19 +9,7 @@ const SkillsPreview: React.FC = () => {
   const tools = settings.skills.slice(0, 12).map(s => s.name);
 
   return (
-    <section className="py-16 md:py-24 bg-card border-y border-border/50 overflow-hidden">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="text-center mb-10">
-          <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-            Expertise
-          </span>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Skills & <span className="gradient-text">Technologies</span>
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            A quick overview of my core technical skills and tools.
-          </p>
-        </div>
+    <div className="w-full">
 
         {/* Skills Ticker */}
         <div className="relative overflow-hidden mb-10">
@@ -50,7 +38,6 @@ const SkillsPreview: React.FC = () => {
             </Link>
           </Button>
         </div>
-      </div>
 
       <style>{`
         @keyframes skills-scroll {
@@ -62,7 +49,7 @@ const SkillsPreview: React.FC = () => {
           }
         }
       `}</style>
-    </section>
+    </div>
   );
 };
 

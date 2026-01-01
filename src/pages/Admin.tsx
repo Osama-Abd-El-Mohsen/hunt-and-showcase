@@ -97,10 +97,18 @@ const Admin: React.FC = () => {
   const [homeDescription, setHomeDescription] = useState(settings.homeContent.description);
 
   // Home layout states
-  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(['projects-carousel', 'skills-preview']);
+  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(
+    settings.homeWidgetOrder || ['projects-carousel', 'skills-preview', 'about-section', 'contact-section']
+  );
 
   // Skills form states
   const [skills, setSkills] = useState<Skill[]>(settings.skills);
+  const [widgetTitles, setWidgetTitles] = useState(settings.widgetTitles || {
+    'projects-carousel': 'Featured Projects',
+    'skills-preview': 'Skills & Expertise',
+    'about-section': 'About Me',
+    'contact-section': 'Get In Touch',
+  });
 
   // Certifications form states
   const [certifications, setCertifications] = useState<Certification[]>(settings.certifications);
@@ -128,10 +136,16 @@ const Admin: React.FC = () => {
     setExperienceItems(settings.aboutContent.experienceItems);
     setHomeTagline(settings.homeContent.tagline);
     setHomeDescription(settings.homeContent.description);
+    setHomeWidgetOrder(settings.homeWidgetOrder || ['projects-carousel', 'skills-preview', 'about-section', 'contact-section']);
+    setWidgetTitles(settings.widgetTitles || {
+      'projects-carousel': 'Featured Projects',
+      'skills-preview': 'Skills & Expertise',
+      'about-section': 'About Me',
+      'contact-section': 'Get In Touch',
+    });
     setSkills(settings.skills);
     setCertifications(settings.certifications);
   }, [settings]);
-
   // Redirect if not unlocked
   useEffect(() => {
     if (!state.isUnlocked) {
@@ -314,9 +328,10 @@ const Admin: React.FC = () => {
   };
 
   const saveHomeLayoutSettings = async () => {
-    // For now, we'll store this in localStorage or we could extend the settings API
+    // Save to localStorage for now
     localStorage.setItem('homeWidgetOrder', JSON.stringify(homeWidgetOrder));
-    toast.success('Home layout saved');
+    localStorage.setItem('widgetTitles', JSON.stringify(widgetTitles));
+    toast.success('Home layout and widget titles saved');
   };
 
   const saveSkillsSettings = async () => {

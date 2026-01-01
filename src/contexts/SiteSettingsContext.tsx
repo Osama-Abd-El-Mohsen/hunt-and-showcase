@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, isSupabaseStub } from '@/integrations/supabase/client';
 
 export interface ContactInfo {
   email: string;
@@ -60,6 +60,8 @@ export interface SiteSettings {
   skills: Skill[];
   certifications: Certification[];
   footerTagline: string;
+  homeWidgetOrder: string[];
+  widgetTitles: WidgetTitles;
 }
 
 interface SiteSettingsContextType {
@@ -89,6 +91,13 @@ const defaultCertifications: Certification[] = [
   { title: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services', year: '2022' },
   { title: 'Tableau Desktop Specialist', issuer: 'Tableau', year: '2022' },
 ];
+
+export interface WidgetTitles {
+  'projects-carousel': string;
+  'skills-preview': string;
+  'about-section': string;
+  'contact-section': string;
+}
 
 const defaultSettings: SiteSettings = {
   ownerName: 'Osama Mohamed Abd El Mohsen',
@@ -153,8 +162,14 @@ const defaultSettings: SiteSettings = {
   skills: defaultSkills,
   certifications: defaultCertifications,
   footerTagline: '',
+  homeWidgetOrder: ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'],
+  widgetTitles: {
+    'projects-carousel': 'Featured Projects',
+    'skills-preview': 'Skills & Expertise',
+    'about-section': 'About Me',
+    'contact-section': 'Get In Touch',
+  },
 };
-
 // Helpers to convert between DB row and SiteSettings
 function rowToSettings(row: Record<string, unknown>): SiteSettings {
   const skills = row.skills as Skill[] | null;
@@ -192,6 +207,8 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     skills: skills && skills.length > 0 ? skills : defaultSkills,
     certifications: certifications && certifications.length > 0 ? certifications : defaultCertifications,
     footerTagline: (row.footer_tagline as string) || '',
+    homeWidgetOrder: (row.home_widget_order as string[]) || defaultSettings.homeWidgetOrder,
+    widgetTitles: (row.widget_titles as WidgetTitles) || defaultSettings.widgetTitles,
   };
 }
 
@@ -205,6 +222,8 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.skills !== undefined) row.skills = s.skills;
   if (s.certifications !== undefined) row.certifications = s.certifications;
   if (s.footerTagline !== undefined) row.footer_tagline = s.footerTagline;
+  if (s.homeWidgetOrder !== undefined) row.home_widget_order = s.homeWidgetOrder;
+  if (s.widgetTitles !== undefined) row.widget_titles = s.widgetTitles;
   if (s.contactInfo) {
     if (s.contactInfo.email !== undefined) row.contact_email = s.contactInfo.email;
     if (s.contactInfo.phone !== undefined) row.contact_phone = s.contactInfo.phone;
@@ -236,6 +255,12 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [loading, setLoading] = useState(true);
 
   const fetchSettings = useCallback(async () => {
+    if (isSupabaseStub) {
+      setSettings(defaultSettings);
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase.from('site_settings').select('*').limit(1).maybeSingle();
     if (error) {
       console.error('Error fetching site settings:', error);

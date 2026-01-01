@@ -1,10 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-
-const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+import { supabase, isSupabaseStub } from '@/integrations/supabase/client';
 
 export interface ProjectEmbed {
   title?: string;
@@ -82,6 +77,12 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Fetch projects from Supabase
   const fetchProjects = useCallback(async () => {
+    if (isSupabaseStub) {
+      setProjects([]);
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase
       .from('projects')
       .select('*')
@@ -101,10 +102,12 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Subscribe to realtime changes
   useEffect(() => {
-    const channel: RealtimeChannel = supabase
+    if (isSupabaseStub) return;
+
+    const channel = supabase
       .channel('projects_realtime')
-      .on<Record<string, unknown>>(
-        'postgres_changes' as never,
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'projects' },
         () => {
           // Refetch on any change to keep state in sync
@@ -119,6 +122,10 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [fetchProjects]);
 
   const addProject = async (project: Omit<Project, 'id'>) => {
+    if (isSupabaseStub) {
+      console.warn('Supabase stub active: addProject is a no-op');
+      return;
+    }
     const { error } = await supabase.from('projects').insert([projectToRow(project)]);
     if (error) {
       console.error('Error adding project:', error);
@@ -126,6 +133,10 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updateProject = async (id: string, updates: Partial<Project>) => {
+    if (isSupabaseStub) {
+      console.warn('Supabase stub active: updateProject is a no-op');
+      return;
+    }
     // Convert partial Project to partial row
     const row: Record<string, unknown> = {};
     if (updates.title !== undefined) row.title = updates.title;
@@ -147,6 +158,10 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteProject = async (id: string) => {
+    if (isSupabaseStub) {
+      console.warn('Supabase stub active: deleteProject is a no-op');
+      return;
+    }
     const { error } = await supabase.from('projects').delete().eq('id', id);
     if (error) {
       console.error('Error deleting project:', error);
