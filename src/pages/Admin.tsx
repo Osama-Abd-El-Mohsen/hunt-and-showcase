@@ -328,9 +328,10 @@ const Admin: React.FC = () => {
   };
 
   const saveHomeLayoutSettings = async () => {
-    // Save to localStorage for now
-    localStorage.setItem('homeWidgetOrder', JSON.stringify(homeWidgetOrder));
-    localStorage.setItem('widgetTitles', JSON.stringify(widgetTitles));
+    await updateSettings({
+      homeWidgetOrder,
+      widgetTitles,
+    });
     toast.success('Home layout and widget titles saved');
   };
 
@@ -436,16 +437,49 @@ const Admin: React.FC = () => {
                 <table className="w-full">
                   <thead className="bg-secondary/50">
                     <tr>
+                      <th className="text-left p-4 font-medium w-16">Order</th>
                       <th className="text-left p-4 font-medium">Image</th>
                       <th className="text-left p-4 font-medium">Title</th>
                       <th className="text-left p-4 font-medium">Category</th>
-                      <th className="text-left p-4 font-medium">Technologies</th>
+                      <th className="text-left p-4 font-medium hidden md:table-cell">Technologies</th>
                       <th className="text-right p-4 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {projects.map(project => (
+                    {projects.map((project, index) => (
                       <tr key={project.id} className="hover:bg-secondary/30 transition-colors">
+                        <td className="p-4">
+                          <div className="flex flex-col gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              disabled={index === 0}
+                              onClick={async () => {
+                                // Swap with previous project
+                                const prevProject = projects[index - 1];
+                                await updateProject(project.id, { displayOrder: (prevProject.displayOrder ?? index - 1) });
+                                await updateProject(prevProject.id, { displayOrder: (project.displayOrder ?? index) });
+                              }}
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              disabled={index === projects.length - 1}
+                              onClick={async () => {
+                                // Swap with next project
+                                const nextProject = projects[index + 1];
+                                await updateProject(project.id, { displayOrder: (nextProject.displayOrder ?? index + 1) });
+                                await updateProject(nextProject.id, { displayOrder: (project.displayOrder ?? index) });
+                              }}
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </td>
                         <td className="p-4">
                           <img
                             src={project.image}
@@ -459,7 +493,7 @@ const Admin: React.FC = () => {
                             {project.category}
                           </span>
                         </td>
-                        <td className="p-4">
+                        <td className="p-4 hidden md:table-cell">
                           <div className="flex flex-wrap gap-1">
                             {project.technologies.slice(0, 3).map(tech => (
                               <span key={tech} className="px-2 py-0.5 rounded bg-secondary text-xs font-mono">
@@ -863,7 +897,7 @@ const Admin: React.FC = () => {
               <div className="space-y-4">
                 {skills.map((skill, index) => (
                   <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
-                    <div className="flex-1 grid sm:grid-cols-3 gap-4">
+                    <div className="flex-1 grid sm:grid-cols-2 gap-4">
                       <Input
                         value={skill.name}
                         onChange={(e) => updateSkill(index, 'name', e.target.value)}
@@ -874,17 +908,6 @@ const Admin: React.FC = () => {
                         onChange={(e) => updateSkill(index, 'category', e.target.value)}
                         placeholder="Category"
                       />
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={skill.level}
-                          onChange={(e) => updateSkill(index, 'level', parseInt(e.target.value) || 0)}
-                          className="w-20"
-                        />
-                        <span className="text-sm text-muted-foreground">%</span>
-                      </div>
                     </div>
                     <Button
                       variant="ghost"

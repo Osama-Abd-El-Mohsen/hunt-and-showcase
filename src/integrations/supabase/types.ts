@@ -19,6 +19,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
+          display_order: number | null
           embeds: Json | null
           gallery: string[] | null
           github: string | null
@@ -35,6 +36,7 @@ export type Database = {
           category: string
           created_at?: string
           description: string
+          display_order?: number | null
           embeds?: Json | null
           gallery?: string[] | null
           github?: string | null
@@ -51,6 +53,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          display_order?: number | null
           embeds?: Json | null
           gallery?: string[] | null
           github?: string | null
@@ -69,6 +72,7 @@ export type Database = {
         Row: {
           about_description: string | null
           about_experience: string | null
+          about_experience_items: Json | null
           about_image_url: string | null
           about_long_description: string | null
           about_tagline: string | null
@@ -84,6 +88,7 @@ export type Database = {
           footer_tagline: string | null
           home_description: string | null
           home_tagline: string | null
+          home_widget_order: string[] | null
           id: string
           logo_url: string | null
           owner_name: string
@@ -91,10 +96,12 @@ export type Database = {
           resume_url: string | null
           skills: Json | null
           updated_at: string
+          widget_titles: Json | null
         }
         Insert: {
           about_description?: string | null
           about_experience?: string | null
+          about_experience_items?: Json | null
           about_image_url?: string | null
           about_long_description?: string | null
           about_tagline?: string | null
@@ -110,6 +117,7 @@ export type Database = {
           footer_tagline?: string | null
           home_description?: string | null
           home_tagline?: string | null
+          home_widget_order?: string[] | null
           id?: string
           logo_url?: string | null
           owner_name?: string
@@ -117,10 +125,12 @@ export type Database = {
           resume_url?: string | null
           skills?: Json | null
           updated_at?: string
+          widget_titles?: Json | null
         }
         Update: {
           about_description?: string | null
           about_experience?: string | null
+          about_experience_items?: Json | null
           about_image_url?: string | null
           about_long_description?: string | null
           about_tagline?: string | null
@@ -136,6 +146,7 @@ export type Database = {
           footer_tagline?: string | null
           home_description?: string | null
           home_tagline?: string | null
+          home_widget_order?: string[] | null
           id?: string
           logo_url?: string | null
           owner_name?: string
@@ -143,6 +154,7 @@ export type Database = {
           resume_url?: string | null
           skills?: Json | null
           updated_at?: string
+          widget_titles?: Json | null
         }
         Relationships: []
       }
