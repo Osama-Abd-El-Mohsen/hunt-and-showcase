@@ -95,7 +95,20 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (error) {
       console.error('Error fetching projects:', error);
     } else {
-      setProjects((data ?? []).map(rowToProject));
+      const rows = data ?? [];
+
+      // If all display_order values are identical (common after adding the column),
+      // initialize them based on the current sorted list so reordering works reliably.
+      const allSameOrder = rows.length > 1 && rows.every(r => ((r as any).display_order ?? 0) === ((rows[0] as any).display_order ?? 0));
+      if (allSameOrder) {
+        await Promise.all(
+          rows.map((r, i) =>
+            supabase.from('projects').update({ display_order: i }).eq('id', (r as any).id)
+          )
+        );
+      }
+
+      setProjects(rows.map(rowToProject));
     }
     setLoading(false);
   }, []);

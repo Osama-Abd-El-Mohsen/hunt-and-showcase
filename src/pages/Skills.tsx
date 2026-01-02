@@ -83,11 +83,12 @@ const Skills: React.FC = () => {
             {settings.certifications.map((cert, index) => (
               <div key={index} className="card-elevated p-6 text-center overflow-hidden">
                 {cert.imageUrl ? (
-                  <div className="mb-4 -mx-6 -mt-6">
+                  <div className="mb-4 rounded-lg border border-border bg-secondary/20 p-3">
                     <img 
                       src={cert.imageUrl} 
-                      alt={cert.title}
-                      className="w-full h-32 object-cover"
+                      alt={`${cert.title} certification image`}
+                      loading="lazy"
+                      className="w-full h-72 md:h-80 object-contain"
                     />
                   </div>
                 ) : (
