@@ -456,11 +456,15 @@ const Admin: React.FC = () => {
                               className="h-6 w-6"
                               disabled={index === 0}
                               onClick={async () => {
-                                // Swap with previous project
                                 const prevProject = projects[index - 1];
-                                await updateProject(project.id, { displayOrder: (prevProject.displayOrder ?? index - 1) });
-                                await updateProject(prevProject.id, { displayOrder: (project.displayOrder ?? index) });
+                                const currentOrder = index;
+                                const prevOrder = index - 1;
+                                await Promise.all([
+                                  updateProject(project.id, { displayOrder: prevOrder }),
+                                  updateProject(prevProject.id, { displayOrder: currentOrder }),
+                                ]);
                               }}
+                              aria-label="Move project up"
                             >
                               <ArrowUp className="h-3 w-3" />
                             </Button>
@@ -470,11 +474,15 @@ const Admin: React.FC = () => {
                               className="h-6 w-6"
                               disabled={index === projects.length - 1}
                               onClick={async () => {
-                                // Swap with next project
                                 const nextProject = projects[index + 1];
-                                await updateProject(project.id, { displayOrder: (nextProject.displayOrder ?? index + 1) });
-                                await updateProject(nextProject.id, { displayOrder: (project.displayOrder ?? index) });
+                                const currentOrder = index;
+                                const nextOrder = index + 1;
+                                await Promise.all([
+                                  updateProject(project.id, { displayOrder: nextOrder }),
+                                  updateProject(nextProject.id, { displayOrder: currentOrder }),
+                                ]);
                               }}
+                              aria-label="Move project down"
                             >
                               <ArrowDown className="h-3 w-3" />
                             </Button>

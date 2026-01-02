@@ -261,7 +261,7 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
-    const { data, error } = await supabase.from('site_settings').select('*').limit(1).maybeSingle();
+    const { data, error } = await supabase.from('site_settings').select('*').order('updated_at', { ascending: false }).limit(1).maybeSingle();
     if (error) {
       console.error('Error fetching site settings:', error);
     }
@@ -288,10 +288,30 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [fetchSettings]);
 
   const persist = async (updates: Record<string, unknown>) => {
-    if (!settings.id) {
-      await fetchSettings();
+    let id = settings.id;
+
+    // If multiple rows exist, always target the newest one
+    if (!id) {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('id')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      id = data?.id as string | undefined;
     }
-    const { error } = await supabase.from('site_settings').update(updates).eq('id', settings.id);
+
+    if (!id) {
+      await fetchSettings();
+      id = settings.id;
+    }
+
+    if (!id) {
+      console.error('Error updating site settings: missing settings id');
+      return;
+    }
+
+    const { error } = await supabase.from('site_settings').update(updates).eq('id', id);
     if (error) {
       console.error('Error updating site settings:', error);
     }
