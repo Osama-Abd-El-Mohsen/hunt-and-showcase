@@ -24,6 +24,7 @@ export interface Project {
   embeds?: ProjectEmbed[];
   gallery?: string[];
   sectionOrder?: ProjectSectionType[];
+  displayOrder?: number;
 }
 
 interface ProjectsContextType {
@@ -52,6 +53,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     embeds: row.embeds as ProjectEmbed[] | undefined,
     gallery: (row.gallery as string[]) ?? [],
     sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
+    displayOrder: (row.display_order as number) ?? 0,
   };
 }
 
@@ -68,6 +70,7 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     embeds: project.embeds ?? [],
     gallery: project.gallery ?? [],
     section_order: project.sectionOrder ?? ['hero', 'markdown', 'embeds', 'gallery'],
+    display_order: project.displayOrder ?? 0,
   };
 }
 
@@ -86,6 +89,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const { data, error } = await supabase
       .from('projects')
       .select('*')
+      .order('display_order', { ascending: true })
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -150,6 +154,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
     if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];
     if (updates.sectionOrder !== undefined) row.section_order = updates.sectionOrder;
+    if (updates.displayOrder !== undefined) row.display_order = updates.displayOrder;
 
     const { error } = await supabase.from('projects').update(row).eq('id', id);
     if (error) {

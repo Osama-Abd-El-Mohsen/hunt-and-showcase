@@ -1,5 +1,4 @@
 import React from 'react';
-import { Progress } from '@/components/ui/progress';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 const Skills: React.FC = () => {
@@ -35,23 +34,22 @@ const Skills: React.FC = () => {
           </div>
 
           {/* Skills Grid */}
-          <div className="grid md:grid-cols-2 gap-8 mb-20">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
             {Object.entries(skillsByCategory).map(([category, categorySkills], categoryIndex) => (
               <div
                 key={category}
                 className="card-elevated p-8 animate-slide-up"
                 style={{ animationDelay: `${categoryIndex * 0.1}s` }}
               >
-                <h3 className="text-xl font-semibold mb-6">{category}</h3>
-                <div className="space-y-6">
+                <h3 className="text-xl font-semibold mb-6 text-primary">{category}</h3>
+                <div className="flex flex-wrap gap-2">
                   {categorySkills.map((skill) => (
-                    <div key={skill.name}>
-                      <div className="flex justify-between mb-2">
-                        <span className="text-sm font-medium">{skill.name}</span>
-                        <span className="text-sm text-muted-foreground">{skill.level}%</span>
-                      </div>
-                      <Progress value={skill.level} className="h-2" />
-                    </div>
+                    <span
+                      key={skill.name}
+                      className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-sm font-medium"
+                    >
+                      {skill.name}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -81,10 +79,20 @@ const Skills: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6">
           <h2 className="text-3xl font-bold mb-12 text-center">Certifications</h2>
           
-          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {settings.certifications.map((cert, index) => (
-              <div key={index} className="card-elevated p-6 text-center">
-                <div className="text-3xl mb-3">🏆</div>
+              <div key={index} className="card-elevated p-6 text-center overflow-hidden">
+                {cert.imageUrl ? (
+                  <div className="mb-4 -mx-6 -mt-6">
+                    <img 
+                      src={cert.imageUrl} 
+                      alt={cert.title}
+                      className="w-full h-32 object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="text-4xl mb-4">🏆</div>
+                )}
                 <h3 className="font-semibold mb-1">{cert.title}</h3>
                 <p className="text-sm text-muted-foreground">{cert.issuer}</p>
                 <p className="text-xs text-primary mt-2">{cert.year}</p>
