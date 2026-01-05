@@ -283,7 +283,7 @@ const Admin: React.FC = () => {
   };
 
   const saveGeneralSettings = async () => {
-    await updateSettings({
+    const success = await updateSettings({
       ownerName,
       logoUrl,
       resumeUrl,
@@ -291,11 +291,15 @@ const Admin: React.FC = () => {
       projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
       footerTagline,
     });
-    toast.success('General settings saved');
+    if (success) {
+      toast.success('General settings saved');
+    } else {
+      toast.error('Failed to save general settings');
+    }
   };
 
   const saveContactSettings = async () => {
-    await updateContactInfo({
+    const success = await updateContactInfo({
       email: contactEmail,
       phone: contactPhone,
       location: contactLocation,
@@ -303,11 +307,15 @@ const Admin: React.FC = () => {
       github: contactGithub,
       twitter: contactTwitter,
     });
-    toast.success('Contact settings saved');
+    if (success) {
+      toast.success('Contact settings saved');
+    } else {
+      toast.error('Failed to save contact settings');
+    }
   };
 
   const saveAboutSettings = async () => {
-    await updateAboutContent({
+    const success = await updateAboutContent({
       tagline: aboutTagline,
       title: aboutTitle,
       description: aboutDescription,
@@ -316,33 +324,53 @@ const Admin: React.FC = () => {
       imageUrl: aboutImageUrl,
       experienceItems: experienceItems,
     });
-    toast.success('About settings saved');
+    if (success) {
+      toast.success('About settings saved');
+    } else {
+      toast.error('Failed to save about settings');
+    }
   };
 
   const saveHomeSettings = async () => {
-    await updateHomeContent({
+    const success = await updateHomeContent({
       tagline: homeTagline,
       description: homeDescription,
     });
-    toast.success('Home settings saved');
+    if (success) {
+      toast.success('Home settings saved');
+    } else {
+      toast.error('Failed to save home settings');
+    }
   };
 
   const saveHomeLayoutSettings = async () => {
-    await updateSettings({
+    const success = await updateSettings({
       homeWidgetOrder,
       widgetTitles,
     });
-    toast.success('Home layout and widget titles saved');
+    if (success) {
+      toast.success('Home layout and widget titles saved');
+    } else {
+      toast.error('Failed to save home layout');
+    }
   };
 
   const saveSkillsSettings = async () => {
-    await updateSkills(skills);
-    toast.success('Skills saved');
+    const success = await updateSkills(skills);
+    if (success) {
+      toast.success('Skills saved');
+    } else {
+      toast.error('Failed to save skills');
+    }
   };
 
   const saveCertificationsSettings = async () => {
-    await updateCertifications(certifications);
-    toast.success('Certifications saved');
+    const success = await updateCertifications(certifications);
+    if (success) {
+      toast.success('Certifications saved');
+    } else {
+      toast.error('Failed to save certifications');
+    }
   };
 
   const addSkill = () => {

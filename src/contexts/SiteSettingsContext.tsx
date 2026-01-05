@@ -67,12 +67,12 @@ export interface SiteSettings {
 interface SiteSettingsContextType {
   settings: SiteSettings;
   loading: boolean;
-  updateSettings: (updates: Partial<SiteSettings>) => Promise<void>;
-  updateContactInfo: (updates: Partial<ContactInfo>) => Promise<void>;
-  updateAboutContent: (updates: Partial<AboutContent>) => Promise<void>;
-  updateHomeContent: (updates: Partial<HomeContent>) => Promise<void>;
-  updateSkills: (skills: Skill[]) => Promise<void>;
-  updateCertifications: (certifications: Certification[]) => Promise<void>;
+  updateSettings: (updates: Partial<SiteSettings>) => Promise<boolean>;
+  updateContactInfo: (updates: Partial<ContactInfo>) => Promise<boolean>;
+  updateAboutContent: (updates: Partial<AboutContent>) => Promise<boolean>;
+  updateHomeContent: (updates: Partial<HomeContent>) => Promise<boolean>;
+  updateSkills: (skills: Skill[]) => Promise<boolean>;
+  updateCertifications: (certifications: Certification[]) => Promise<boolean>;
   checkAdminPassword: (password: string) => boolean;
 }
 
@@ -287,69 +287,92 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     fetchSettings();
   }, [fetchSettings]);
 
-  const persist = async (updates: Record<string, unknown>) => {
-    let id = settings.id;
+  const persist = async (updates: Record<string, unknown>): Promise<boolean> => {
+    // Always fetch the latest ID to ensure we're updating the correct row
+    const { data: latestRow, error: fetchError } = await supabase
+      .from('site_settings')
+      .select('id')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-    // If multiple rows exist, always target the newest one
-    if (!id) {
-      const { data } = await supabase
-        .from('site_settings')
-        .select('id')
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      id = data?.id as string | undefined;
+    if (fetchError) {
+      console.error('Error fetching settings ID:', fetchError);
+      return false;
     }
 
-    if (!id) {
-      await fetchSettings();
-      id = settings.id;
-    }
+    const id = latestRow?.id as string | undefined;
 
     if (!id) {
-      console.error('Error updating site settings: missing settings id');
-      return;
+      console.error('Error updating site settings: no settings row found');
+      return false;
     }
 
-    const { error } = await supabase.from('site_settings').update(updates).eq('id', id);
+    const { error } = await supabase
+      .from('site_settings')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', id);
+
     if (error) {
       console.error('Error updating site settings:', error);
+      return false;
     }
+
+    return true;
   };
 
-  const updateSettings = async (updates: Partial<SiteSettings>) => {
+  const updateSettings = async (updates: Partial<SiteSettings>): Promise<boolean> => {
     const row = settingsToRow(updates);
-    await persist(row);
-    setSettings(prev => ({ ...prev, ...updates }));
+    const success = await persist(row);
+    if (success) {
+      setSettings(prev => ({ ...prev, ...updates }));
+    }
+    return success;
   };
 
-  const updateContactInfo = async (updates: Partial<ContactInfo>) => {
+  const updateContactInfo = async (updates: Partial<ContactInfo>): Promise<boolean> => {
     const row = settingsToRow({ contactInfo: { ...settings.contactInfo, ...updates } });
-    await persist(row);
-    setSettings(prev => ({ ...prev, contactInfo: { ...prev.contactInfo, ...updates } }));
+    const success = await persist(row);
+    if (success) {
+      setSettings(prev => ({ ...prev, contactInfo: { ...prev.contactInfo, ...updates } }));
+    }
+    return success;
   };
 
-  const updateAboutContent = async (updates: Partial<AboutContent>) => {
+  const updateAboutContent = async (updates: Partial<AboutContent>): Promise<boolean> => {
     const row = settingsToRow({ aboutContent: { ...settings.aboutContent, ...updates } });
-    await persist(row);
-    setSettings(prev => ({ ...prev, aboutContent: { ...prev.aboutContent, ...updates } }));
+    const success = await persist(row);
+    if (success) {
+      setSettings(prev => ({ ...prev, aboutContent: { ...prev.aboutContent, ...updates } }));
+    }
+    return success;
   };
 
-  const updateHomeContent = async (updates: Partial<HomeContent>) => {
+  const updateHomeContent = async (updates: Partial<HomeContent>): Promise<boolean> => {
     const row = settingsToRow({ homeContent: { ...settings.homeContent, ...updates } });
-    await persist(row);
-    setSettings(prev => ({ ...prev, homeContent: { ...prev.homeContent, ...updates } }));
+    const success = await persist(row);
+    if (success) {
+      setSettings(prev => ({ ...prev, homeContent: { ...prev.homeContent, ...updates } }));
+    }
+    return success;
   };
 
-  const updateSkills = async (skills: Skill[]) => {
-    await persist({ skills });
-    setSettings(prev => ({ ...prev, skills }));
+  const updateSkills = async (skills: Skill[]): Promise<boolean> => {
+    const success = await persist({ skills });
+    if (success) {
+      setSettings(prev => ({ ...prev, skills }));
+    }
+    return success;
   };
 
-  const updateCertifications = async (certifications: Certification[]) => {
-    await persist({ certifications });
-    setSettings(prev => ({ ...prev, certifications }));
+  const updateCertifications = async (certifications: Certification[]): Promise<boolean> => {
+    const success = await persist({ certifications });
+    if (success) {
+      setSettings(prev => ({ ...prev, certifications }));
+    }
+    return success;
   };
+
 
   const checkAdminPassword = (password: string): boolean => {
     return password === settings.adminPassword;
