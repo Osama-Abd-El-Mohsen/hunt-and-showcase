@@ -238,8 +238,8 @@ const Home: React.FC = () => {
             {/* Profile Image - Right side, larger */}
             <div className="order-1 lg:order-2 flex justify-center lg:justify-end animate-fade-in">
               {settings.aboutContent.imageUrl && (
-                <div className="relative">
-                  <div className="w-64 h-64 md:w-80 md:h-80 lg:w-96 lg:h-96 rounded-2xl overflow-hidden border-4 border-primary/20 shadow-2xl">
+                <div className="relative w-full max-w-[280px] sm:max-w-[320px] md:max-w-[380px] lg:max-w-[420px] mx-auto lg:mx-0">
+                  <div className="aspect-square w-full rounded-2xl overflow-hidden border-4 border-primary/20 shadow-2xl">
                     <img
                       src={settings.aboutContent.imageUrl}
                       alt={settings.ownerName}
@@ -247,8 +247,8 @@ const Home: React.FC = () => {
                     />
                   </div>
                   {/* Decorative elements */}
-                  <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-primary/20 rounded-xl blur-xl" />
-                  <div className="absolute -top-4 -left-4 w-16 h-16 bg-accent/30 rounded-full blur-lg" />
+                  <div className="absolute -bottom-4 -right-4 w-16 h-16 sm:w-24 sm:h-24 bg-primary/20 rounded-xl blur-xl" />
+                  <div className="absolute -top-4 -left-4 w-12 h-12 sm:w-16 sm:h-16 bg-accent/30 rounded-full blur-lg" />
                 </div>
               )}
             </div>
