@@ -12,41 +12,26 @@ const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
   const { settings } = useSiteSettings();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const [homeWidgetOrder, setHomeWidgetOrder] = useState<string[]>(
-    settings.homeWidgetOrder || ['projects-carousel', 'skills-preview', 'about-section', 'contact-section']
-  );
-  const [widgetTitles, setWidgetTitles] = useState(settings.widgetTitles || {
+
+  const defaultWidgetOrder = ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'];
+  const defaultWidgetTitles = {
     'projects-carousel': 'Featured Projects',
     'skills-preview': 'Skills & Expertise',
     'about-section': 'About Me',
     'contact-section': 'Get In Touch',
-  });
+  };
+
+  const homeWidgetOrder = (settings.homeWidgetOrder && settings.homeWidgetOrder.length > 0)
+    ? settings.homeWidgetOrder
+    : defaultWidgetOrder;
+
+  const widgetTitles = settings.widgetTitles || defaultWidgetTitles;
 
   useEffect(() => {
     if (isReadyForPassword) {
       setShowPasswordModal(true);
     }
   }, [isReadyForPassword]);
-
-  useEffect(() => {
-    // Load widget order from localStorage
-    const savedOrder = localStorage.getItem('homeWidgetOrder');
-    const savedTitles = localStorage.getItem('widgetTitles');
-    if (savedOrder) {
-      try {
-        setHomeWidgetOrder(JSON.parse(savedOrder));
-      } catch (error) {
-        console.error('Error parsing home widget order:', error);
-      }
-    }
-    if (savedTitles) {
-      try {
-        setWidgetTitles(JSON.parse(savedTitles));
-      } catch (error) {
-        console.error('Error parsing widget titles:', error);
-      }
-    }
-  }, []);
 
   // Section heading wrapper for widgets
   const SectionHeader: React.FC<{ title: string; eyebrow?: string; align?: 'left' | 'center' }> = ({ title, eyebrow, align = 'left' }) => (
