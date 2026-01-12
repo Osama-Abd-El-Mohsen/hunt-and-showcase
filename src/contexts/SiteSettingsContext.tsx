@@ -261,26 +261,41 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
-    const { data, error } = await supabase.from('site_settings').select('*').order('updated_at', { ascending: false }).limit(1).maybeSingle();
-    if (error) {
-      console.error('Error fetching site settings:', error);
-    }
-    if (data) {
-      setSettings(rowToSettings(data));
-    } else {
-      // No settings row exists yet. Create one with defaults.
-      const { data: inserted, error: insertErr } = await supabase
-        .from('site_settings')
-        .insert([settingsToRow(defaultSettings)])
-        .select()
-        .single();
-      if (insertErr) {
-        console.error('Error inserting default settings:', insertErr);
-      } else if (inserted) {
-        setSettings(rowToSettings(inserted));
+    try {
+      const { data, error } = await supabase.from('site_settings').select('*').limit(1).maybeSingle();
+      if (error) {
+        console.error('Error fetching site settings:', error);
+        setSettings(defaultSettings);
+        setLoading(false);
+        return;
       }
+      
+      if (data) {
+        setSettings(rowToSettings(data));
+      } else {
+        // No settings row exists yet. Create one with defaults.
+        // This only happens on first app setup
+        const { data: inserted, error: insertErr } = await supabase
+          .from('site_settings')
+          .insert([settingsToRow(defaultSettings)])
+          .select()
+          .single();
+        if (insertErr) {
+          console.error('Error inserting default settings:', insertErr);
+          // If insert fails (likely due to duplicate), just use defaults
+          setSettings(defaultSettings);
+        } else if (inserted) {
+          setSettings(rowToSettings(inserted));
+        } else {
+          setSettings(defaultSettings);
+        }
+      }
+    } catch (err) {
+      console.error('Unexpected error in fetchSettings:', err);
+      setSettings(defaultSettings);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -288,37 +303,42 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [fetchSettings]);
 
   const persist = async (updates: Record<string, unknown>): Promise<boolean> => {
-    // Always fetch the latest ID to ensure we're updating the correct row
-    const { data: latestRow, error: fetchError } = await supabase
-      .from('site_settings')
-      .select('id')
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    try {
+      // Always fetch the latest ID to ensure we're updating the correct row
+      // This is critical to prevent creating new rows
+      const { data: latestRow, error: fetchError } = await supabase
+        .from('site_settings')
+        .select('id')
+        .limit(1)
+        .maybeSingle();
 
-    if (fetchError) {
-      console.error('Error fetching settings ID:', fetchError);
+      if (fetchError) {
+        console.error('Error fetching settings ID:', fetchError);
+        return false;
+      }
+
+      const id = latestRow?.id as string | undefined;
+
+      if (!id) {
+        console.error('Error updating site settings: no settings row found');
+        return false;
+      }
+
+      const { error } = await supabase
+        .from('site_settings')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) {
+        console.error('Error updating site settings:', error);
+        return false;
+      }
+
+      return true;
+    } catch (err) {
+      console.error('Unexpected error in persist:', err);
       return false;
     }
-
-    const id = latestRow?.id as string | undefined;
-
-    if (!id) {
-      console.error('Error updating site settings: no settings row found');
-      return false;
-    }
-
-    const { error } = await supabase
-      .from('site_settings')
-      .update({ ...updates, updated_at: new Date().toISOString() })
-      .eq('id', id);
-
-    if (error) {
-      console.error('Error updating site settings:', error);
-      return false;
-    }
-
-    return true;
   };
 
   const updateSettings = async (updates: Partial<SiteSettings>): Promise<boolean> => {
