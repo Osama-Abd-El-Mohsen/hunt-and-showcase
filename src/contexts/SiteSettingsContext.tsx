@@ -54,6 +54,7 @@ export interface SiteSettings {
   resumeUrl: string;
   adminPassword: string;
   projectCategories: string[];
+  projectSubCategories: Record<string, string[]>;
   contactInfo: ContactInfo;
   aboutContent: AboutContent;
   homeContent: HomeContent;
@@ -104,7 +105,11 @@ const defaultSettings: SiteSettings = {
   logoUrl: '',
   resumeUrl: '',
   adminPassword: '!IamThuHunter!',
-  projectCategories: ['Business Intelligence', 'Machine Learning', 'Data Engineering'],
+  projectCategories: ['ML', 'Data Analysis'],
+  projectSubCategories: {
+    'ML': ['Classification', 'Regression', 'NLP', 'Computer Vision', 'Time Series', 'Clustering'],
+    'Data Analysis': ['Data Visualization', 'Business Intelligence', 'Data Engineering', 'Statistical Analysis', 'Exploratory Analysis'],
+  },
   contactInfo: {
     email: 'osama@example.com',
     phone: '+20 123 456 7890',
@@ -182,6 +187,7 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     resumeUrl: (row.resume_url as string) || '',
     adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
     projectCategories: (row.project_categories as string[]) || defaultSettings.projectCategories,
+    projectSubCategories: (row.project_sub_categories as Record<string, string[]>) || defaultSettings.projectSubCategories,
     contactInfo: {
       email: (row.contact_email as string) || defaultSettings.contactInfo.email,
       phone: (row.contact_phone as string) || defaultSettings.contactInfo.phone,
@@ -219,6 +225,7 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.resumeUrl !== undefined) row.resume_url = s.resumeUrl;
   if (s.adminPassword !== undefined) row.admin_password = s.adminPassword;
   if (s.projectCategories !== undefined) row.project_categories = s.projectCategories;
+  if (s.projectSubCategories !== undefined) row.project_sub_categories = s.projectSubCategories;
   if (s.skills !== undefined) row.skills = s.skills;
   if (s.certifications !== undefined) row.certifications = s.certifications;
   if (s.footerTagline !== undefined) row.footer_tagline = s.footerTagline;

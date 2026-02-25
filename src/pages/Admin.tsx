@@ -32,8 +32,10 @@ interface ProjectFormData {
   image: string;
   technologies: string;
   category: string;
+  subCategory: string;
   projectType: ProjectType;
   modelDemoUrl: string;
+  embedLink: string;
   link: string;
   github: string;
   markdownContent: string;
@@ -50,8 +52,10 @@ const emptyForm: ProjectFormData = {
   image: '',
   technologies: '',
   category: '',
+  subCategory: '',
   projectType: 'ML',
   modelDemoUrl: '',
+  embedLink: '',
   link: '',
   github: '',
   markdownContent: '',
@@ -77,6 +81,12 @@ const Admin: React.FC = () => {
   const [resumeUrl, setResumeUrl] = useState(settings.resumeUrl);
   const [adminPassword, setAdminPassword] = useState(settings.adminPassword);
   const [categories, setCategories] = useState(settings.projectCategories.join(', '));
+  const [subCategories, setSubCategories] = useState<Record<string, string>>(
+    Object.entries(settings.projectSubCategories).reduce((acc, [cat, subs]) => {
+      acc[cat] = subs.join(', ');
+      return acc;
+    }, {} as Record<string, string>)
+  );
   const [footerTagline, setFooterTagline] = useState(settings.footerTagline);
   
   // Contact form states
@@ -124,6 +134,12 @@ const Admin: React.FC = () => {
     setResumeUrl(settings.resumeUrl);
     setAdminPassword(settings.adminPassword);
     setCategories(settings.projectCategories.join(', '));
+    setSubCategories(
+      Object.entries(settings.projectSubCategories).reduce((acc, [cat, subs]) => {
+        acc[cat] = subs.join(', ');
+        return acc;
+      }, {} as Record<string, string>)
+    );
     setFooterTagline(settings.footerTagline);
     setContactEmail(settings.contactInfo.email);
     setContactPhone(settings.contactInfo.phone);
@@ -182,8 +198,10 @@ const Admin: React.FC = () => {
         image: project.image,
         technologies: project.technologies.join(', '),
         category: project.category,
+        subCategory: project.subCategory || '',
         projectType: project.projectType || 'ML',
         modelDemoUrl: project.modelDemoUrl || '',
+        embedLink: project.modelDemoUrl || '',
         link: project.link || '',
         github: project.github || '',
         markdownContent: project.markdownContent || '',
@@ -193,13 +211,36 @@ const Admin: React.FC = () => {
       });
     } else {
       setEditingId(null);
-      setFormData({ ...emptyForm, category: settings.projectCategories[0] || '', sectionOrder: [...defaultSectionOrder] });
+      // Initialize new project form with proper defaults based on project type
+      const defaultFormData = {
+        ...emptyForm,
+        category: 'ML', // Default category for ML projects
+        subCategory: settings.projectSubCategories['ML']?.[0] || '',
+        sectionOrder: [...defaultSectionOrder],
+      };
+      setFormData(defaultFormData);
     }
     setIsFormOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate required fields
+    if (!formData.title || !formData.description || !formData.image || !formData.technologies || !formData.category) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    if (formData.projectType === 'ML' && !formData.subCategory) {
+      toast.error('Please select a sub-category for ML projects');
+      return;
+    }
+
+    if (formData.projectType === 'Data Analysis' && !formData.category) {
+      toast.error('Please select a category for Data Analysis projects');
+      return;
+    }
     
     const embeds: ProjectEmbed[] = formData.embeds
       .split('\n---\n')
@@ -256,8 +297,9 @@ const Admin: React.FC = () => {
       image: formData.image,
       technologies: formData.technologies.split(',').map(t => t.trim()).filter(Boolean),
       category: formData.category,
+      subCategory: formData.subCategory || undefined,
       projectType: formData.projectType,
-      modelDemoUrl: formData.modelDemoUrl || undefined,
+      modelDemoUrl: formData.embedLink || formData.modelDemoUrl || undefined,
       link: formData.link || undefined,
       github: formData.github || undefined,
       markdownContent: formData.markdownContent || undefined,
@@ -267,15 +309,24 @@ const Admin: React.FC = () => {
     };
 
     if (editingId) {
-      updateProject(editingId, projectData);
-      toast.success('Project updated successfully');
+      updateProject(editingId, projectData).then(() => {
+        toast.success('Project updated successfully');
+        setIsFormOpen(false);
+        setFormData(emptyForm);
+      }).catch((err) => {
+        console.error('Error updating project:', err);
+        toast.error('Failed to update project');
+      });
     } else {
-      addProject(projectData);
-      toast.success('Project added successfully');
+      addProject(projectData).then(() => {
+        toast.success('Project added successfully');
+        setIsFormOpen(false);
+        setFormData(emptyForm);
+      }).catch((err) => {
+        console.error('Error adding project:', err);
+        toast.error('Failed to add project');
+      });
     }
-    
-    setIsFormOpen(false);
-    setFormData(emptyForm);
   };
 
   const handleDelete = () => {
@@ -291,12 +342,18 @@ const Admin: React.FC = () => {
   };
 
   const saveGeneralSettings = async () => {
+    const projectSubCategoriesObj = Object.entries(subCategories).reduce((acc, [cat, subs]) => {
+      acc[cat] = subs.split(',').map(s => s.trim()).filter(Boolean);
+      return acc;
+    }, {} as Record<string, string[]>);
+
     const success = await updateSettings({
       ownerName,
       logoUrl,
       resumeUrl,
       adminPassword,
       projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
+      projectSubCategories: projectSubCategoriesObj,
       footerTagline,
     });
     if (success) {
@@ -639,12 +696,39 @@ const Admin: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Project Categories (comma-separated)</label>
+                  <label className="block text-sm font-medium mb-2">Main Categories</label>
+                  <p className="text-xs text-muted-foreground mb-2">Currently set to: ML, Data Analysis</p>
                   <Input
                     value={categories}
                     onChange={(e) => setCategories(e.target.value)}
-                    placeholder="Business Intelligence, Machine Learning, Data Engineering"
+                    placeholder="ML, Data Analysis"
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Default categories - modify if needed (comma-separated)</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Sub-Categories for Each Category</label>
+                  <p className="text-xs text-muted-foreground mb-3">Add specific sub-categories for each main category (comma-separated)</p>
+                  <div className="space-y-3">
+                    {categories.split(',').map(cat => {
+                      const catTrimmed = cat.trim();
+                      return catTrimmed ? (
+                        <div key={catTrimmed} className="p-4 bg-secondary/30 rounded-md border border-border">
+                          <label className="block text-sm font-semibold mb-2">
+                            {catTrimmed === 'ML' ? '🤖 Machine Learning' : '📊 ' + catTrimmed}
+                          </label>
+                          <Input
+                            value={subCategories[catTrimmed] || ''}
+                            onChange={(e) => setSubCategories(prev => ({ ...prev, [catTrimmed]: e.target.value }))}
+                            placeholder={catTrimmed === 'ML' ? "Classification, Regression, NLP, Computer Vision, Time Series, Clustering" : "Data Visualization, Business Intelligence, Data Engineering, Statistical Analysis"}
+                          />
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {(subCategories[catTrimmed] || '').split(',').filter(s => s.trim()).length} sub-categories configured
+                          </p>
+                        </div>
+                      ) : null;
+                    })}
+                  </div>
                 </div>
 
                 <div>
@@ -1114,7 +1198,12 @@ const Admin: React.FC = () => {
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setFormData(prev => ({ ...prev, projectType: 'ML' }))}
+                  onClick={() => setFormData(prev => ({ 
+                    ...prev, 
+                    projectType: 'ML',
+                    category: 'ML',
+                    subCategory: settings.projectSubCategories['ML']?.[0] || '',
+                  }))}
                   className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
                     formData.projectType === 'ML'
                       ? 'border-primary bg-primary/10 text-primary'
@@ -1125,7 +1214,12 @@ const Admin: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFormData(prev => ({ ...prev, projectType: 'Data Analysis' }))}
+                  onClick={() => setFormData(prev => ({ 
+                    ...prev, 
+                    projectType: 'Data Analysis',
+                    category: 'Data Analysis',
+                    subCategory: '',
+                  }))}
                   className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
                     formData.projectType === 'Data Analysis'
                       ? 'border-primary bg-primary/10 text-primary'
@@ -1150,34 +1244,81 @@ const Admin: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">
-                  {formData.projectType === 'Data Analysis' ? 'Subcategory *' : 'Category *'}
+                  {formData.projectType === 'ML' ? 'Sub-Category *' : 'Category *'}
                 </label>
                 <select
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
+                  name={formData.projectType === 'ML' ? 'subCategory' : 'category'}
+                  value={formData.projectType === 'ML' ? formData.subCategory : formData.category}
+                  onChange={(e) => {
+                    if (formData.projectType === 'ML') {
+                      setFormData(prev => ({ ...prev, subCategory: e.target.value }));
+                    } else {
+                      setFormData(prev => ({ ...prev, category: e.target.value }));
+                    }
+                  }}
                   className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
                   required
                 >
-                  {settings.projectCategories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
+                  <option value="">-- Select {formData.projectType === 'ML' ? 'Sub-Category' : 'Category'} --</option>
+                  {formData.projectType === 'ML' ? (
+                    // Show ML sub-categories
+                    settings.projectSubCategories['ML']?.map(sub => (
+                      <option key={sub} value={sub}>{sub}</option>
+                    ))
+                  ) : (
+                    // Show Data Analysis sub-categories
+                    settings.projectSubCategories['Data Analysis']?.map(sub => (
+                      <option key={sub} value={sub}>{sub}</option>
+                    ))
+                  )}
                 </select>
               </div>
             </div>
 
-            {/* Model Demo URL - only for ML projects */}
+            {/* ML Sub-Category and Embed Link - only for ML projects */}
+            {formData.projectType === 'ML' && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium mb-2">Category *</label>
+                  <select
+                    name="category"
+                    value={formData.category}
+                    onChange={handleChange}
+                    className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                    required
+                  >
+                    <option value="ML">ML</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground mt-1">ML projects are always categorized as "ML"</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Embed Link (Streamlit, Gradio, etc.)</label>
+                  <Input
+                    name="embedLink"
+                    value={formData.embedLink}
+                    onChange={handleChange}
+                    placeholder="https://osama-abd-el-mohsen-diabetes-risk-predictor-ml.streamlit.app/"
+                  />
+                  <p className="text-xs text-muted-foreground mt-2">
+                    ✅ Paste your Streamlit, Gradio, or HuggingFace Spaces URL to embed the live model demo
+                  </p>
+                </div>
+              </>
+            )}
+
+            {/* Model Demo URL - legacy field for backward compatibility */}
             {formData.projectType === 'ML' && (
               <div>
-                <label className="block text-sm font-medium mb-2">Model Demo URL (optional)</label>
+                <label className="block text-sm font-medium mb-2">Model Demo URL (legacy, use Embed Link above)</label>
                 <Input
                   name="modelDemoUrl"
                   value={formData.modelDemoUrl}
                   onChange={handleChange}
-                  placeholder="https://huggingface.co/spaces/... or Streamlit/Gradio URL"
+                  placeholder="https://huggingface.co/spaces/..."
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Embed a live model demo (Streamlit, Gradio, HuggingFace Spaces, etc.) on the project page
+                  (Deprecated - use Embed Link instead)
                 </p>
               </div>
             )}

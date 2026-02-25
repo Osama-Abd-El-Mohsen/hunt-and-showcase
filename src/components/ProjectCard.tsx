@@ -36,14 +36,24 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
           <Badge variant={project.projectType === 'ML' ? 'default' : 'outline'} className="text-xs">
             {project.projectType === 'ML' ? '🤖 ML' : '📊 DA'}
           </Badge>
-          {project.technologies.slice(0, 3).map((tech) => (
-            <Badge key={tech} variant="secondary" className="text-xs font-mono">
+          {project.projectType === 'ML' && project.subCategory && (
+            <Badge variant="secondary" className="text-xs">
+              {project.subCategory}
+            </Badge>
+          )}
+          {project.projectType === 'Data Analysis' && project.category && (
+            <Badge variant="secondary" className="text-xs">
+              {project.category}
+            </Badge>
+          )}
+          {project.technologies.slice(0, 2).map((tech) => (
+            <Badge key={tech} variant="outline" className="text-xs font-mono">
               {tech}
             </Badge>
           ))}
-          {project.technologies.length > 3 && (
+          {project.technologies.length > 2 && (
             <Badge variant="outline" className="text-xs">
-              +{project.technologies.length - 3}
+              +{project.technologies.length - 2}
             </Badge>
           )}
         </div>

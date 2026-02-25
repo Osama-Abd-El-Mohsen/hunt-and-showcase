@@ -7,17 +7,35 @@ const Projects: React.FC = () => {
   const { projects } = useProjects();
   const { settings } = useSiteSettings();
   const [activeType, setActiveType] = useState<ProjectType>('ML');
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const typeProjects = projects.filter(p => p.projectType === activeType);
   
-  const categories = activeType === 'Data Analysis' 
-    ? ['All', ...settings.projectCategories] 
+  // For ML projects: show available sub-categories
+  const availableSubCategories = activeType === 'ML' 
+    ? settings.projectSubCategories['ML'] || []
     : [];
 
-  const filteredProjects = activeCategory === 'All'
-    ? typeProjects
-    : typeProjects.filter(p => p.category === activeCategory);
+  // For Data Analysis: show available sub-categories
+  const availableCategories = activeType === 'Data Analysis'
+    ? settings.projectSubCategories['Data Analysis'] || []
+    : [];
+
+  // Filter projects based on type and category/sub-category
+  const filteredProjects = activeType === 'ML'
+    ? typeProjects.filter(p => {
+        if (activeSubCategory) {
+          return p.subCategory === activeSubCategory;
+        }
+        return true;
+      })
+    : typeProjects.filter(p => {
+        if (activeCategory) {
+          return p.category === activeCategory;
+        }
+        return true;
+      });
 
   return (
     <div className="min-h-screen pt-20">
@@ -40,17 +58,25 @@ const Projects: React.FC = () => {
           {/* ML / Data Analysis Toggle */}
           <div className="flex justify-center gap-3 mb-8">
             <button
-              onClick={() => { setActiveType('ML'); setActiveCategory('All'); }}
+              onClick={() => { 
+                setActiveType('ML'); 
+                setActiveSubCategory(null);
+                setActiveCategory(null);
+              }}
               className={`px-6 py-3 rounded-xl text-sm font-semibold transition-all ${
                 activeType === 'ML'
                   ? 'bg-primary text-primary-foreground shadow-lg'
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              🤖 Machine Learning
+              🤖 ML Projects
             </button>
             <button
-              onClick={() => { setActiveType('Data Analysis'); setActiveCategory('All'); }}
+              onClick={() => { 
+                setActiveType('Data Analysis'); 
+                setActiveSubCategory(null);
+                setActiveCategory(null);
+              }}
               className={`px-6 py-3 rounded-xl text-sm font-semibold transition-all ${
                 activeType === 'Data Analysis'
                   ? 'bg-primary text-primary-foreground shadow-lg'
@@ -61,20 +87,59 @@ const Projects: React.FC = () => {
             </button>
           </div>
 
-          {/* Subcategory Filter - only for Data Analysis */}
-          {categories.length > 0 && (
+          {/* ML Sub-Category Filter */}
+          {activeType === 'ML' && (
             <div className="flex flex-wrap justify-center gap-3 mb-12">
-              {categories.map(category => (
+              <button
+                onClick={() => setActiveSubCategory(null)}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                  activeSubCategory === null
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                }`}
+              >
+                ✨ All Types
+              </button>
+              {availableSubCategories.map(subCat => (
                 <button
-                  key={category}
-                  onClick={() => setActiveCategory(category)}
+                  key={subCat}
+                  onClick={() => setActiveSubCategory(subCat)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                    activeCategory === category
-                      ? 'bg-primary text-primary-foreground'
+                    activeSubCategory === subCat
+                      ? 'bg-primary text-primary-foreground shadow-md'
                       : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   }`}
                 >
-                  {category}
+                  {subCat}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Data Analysis Category Filter */}
+          {activeType === 'Data Analysis' && (
+            <div className="flex flex-wrap justify-center gap-3 mb-12">
+              <button
+                onClick={() => setActiveCategory(null)}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                  activeCategory === null
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                }`}
+              >
+                ✨ All Categories
+              </button>
+              {availableCategories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    activeCategory === cat
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  {cat}
                 </button>
               ))}
             </div>

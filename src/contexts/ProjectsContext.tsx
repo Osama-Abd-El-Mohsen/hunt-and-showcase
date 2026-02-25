@@ -21,6 +21,7 @@ export interface Project {
   link?: string;
   github?: string;
   category: string;
+  subCategory?: string;
   projectType: ProjectType;
   modelDemoUrl?: string;
   markdownContent?: string;
@@ -52,6 +53,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     link: row.link as string | undefined,
     github: row.github as string | undefined,
     category: row.category as string,
+    subCategory: row.sub_category as string | undefined,
     projectType: (row.project_type as ProjectType) || 'ML',
     modelDemoUrl: row.model_demo_url as string | undefined,
     markdownContent: row.markdown_content as string | undefined,
@@ -71,6 +73,7 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     link: project.link ?? null,
     github: project.github ?? null,
     category: project.category,
+    sub_category: project.subCategory ?? null,
     project_type: project.projectType || 'ML',
     model_demo_url: project.modelDemoUrl ?? null,
     markdown_content: project.markdownContent ?? null,
@@ -170,6 +173,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.link !== undefined) row.link = updates.link ?? null;
     if (updates.github !== undefined) row.github = updates.github ?? null;
     if (updates.category !== undefined) row.category = updates.category;
+    if (updates.subCategory !== undefined) row.sub_category = updates.subCategory ?? null;
     if (updates.projectType !== undefined) row.project_type = updates.projectType;
     if (updates.modelDemoUrl !== undefined) row.model_demo_url = updates.modelDemoUrl ?? null;
     if (updates.markdownContent !== undefined) row.markdown_content = updates.markdownContent ?? null;

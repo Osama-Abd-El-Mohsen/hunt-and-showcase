@@ -91,9 +91,17 @@ const ProjectDetail: React.FC = () => {
       </div>
 
       <div className="flex flex-col justify-center">
-        <Badge variant="secondary" className="w-fit mb-4">
-          {project.category}
-        </Badge>
+        <div className="flex gap-2 mb-4 flex-wrap">
+          <Badge variant="secondary">
+            {project.projectType === 'ML' ? '🤖 ML' : '📊 Data Analysis'}
+          </Badge>
+          {project.projectType === 'ML' && project.subCategory && (
+            <Badge variant="outline">{project.subCategory}</Badge>
+          )}
+          {project.projectType === 'Data Analysis' && project.category && (
+            <Badge variant="outline">{project.category}</Badge>
+          )}
+        </div>
         <h1 className="text-3xl md:text-4xl font-bold mb-4">{project.title}</h1>
         <p className="text-muted-foreground mb-6">{project.description}</p>
 
@@ -139,6 +147,40 @@ const ProjectDetail: React.FC = () => {
         <div className="prose prose-lg max-w-none dark:prose-invert">
           <ReactMarkdown>{project.markdownContent}</ReactMarkdown>
         </div>
+      </section>
+    );
+  };
+
+  const renderModelDemoSection = () => {
+    if (!project.modelDemoUrl || project.projectType !== 'ML') return null;
+    return (
+      <section key="model-demo" className="mb-12">
+        <h2 className="text-2xl font-bold mb-6">Try the Model</h2>
+        <div className="card-elevated overflow-hidden p-6">
+          <div className="flex items-center justify-between mb-4">
+            <p className="font-semibold">Interactive Model Demo</p>
+            <a
+              href={project.modelDemoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline text-sm flex items-center gap-1"
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open in new tab
+            </a>
+          </div>
+          <div className="w-full">
+            <iframe
+              src={project.modelDemoUrl}
+              style={{ height: '450px', width: '100%' }}
+              frameBorder="0"
+              allow="camera;microphone;clipboard-read;clipboard-write"
+            />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground mt-3">
+          💡 Tip: If the embed doesn't display, click "Open in new tab" to view the application directly.
+        </p>
       </section>
     );
   };
@@ -239,6 +281,9 @@ const ProjectDetail: React.FC = () => {
 
         {/* Render sections in specified order */}
         {sectionOrder.map(sectionType => renderSection(sectionType))}
+
+        {/* Model Demo Section - added automatically for ML projects */}
+        {project.modelDemoUrl && project.projectType === 'ML' && renderModelDemoSection()}
       </div>
     </div>
   );
