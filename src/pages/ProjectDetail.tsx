@@ -28,8 +28,9 @@ const ProjectDetail: React.FC = () => {
     );
   }
 
-  // Default section order
-  const sectionOrder: ProjectSectionType[] = project.sectionOrder || ['hero', 'markdown', 'embeds', 'gallery'];
+  // Default section order - add 'model-demo' for ML projects
+  const baseSectionOrder: ProjectSectionType[] = project.sectionOrder || ['hero', 'markdown', 'embeds', 'gallery'];
+  const sectionOrder: ProjectSectionType[] = baseSectionOrder;
 
   // Helper to get embed URL with proper formatting
   const getEmbedUrl = (url: string, type?: string): string => {
@@ -228,6 +229,38 @@ const ProjectDetail: React.FC = () => {
     );
   };
 
+  const renderModelDemoSection = () => {
+    if (!project.modelDemoUrl) return null;
+    return (
+      <section key="model-demo" className="mb-12">
+        <h2 className="text-2xl font-bold mb-6">🤖 Try the Model</h2>
+        <div className="card-elevated overflow-hidden rounded-xl">
+          <div className="p-4 border-b border-border flex items-center justify-between">
+            <h3 className="font-semibold">Live Model Demo</h3>
+            <a 
+              href={project.modelDemoUrl} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="text-primary hover:underline text-sm flex items-center gap-1"
+            >
+              <ExternalLink className="h-4 w-4" />
+              Open in new tab
+            </a>
+          </div>
+          <div className="relative" style={{ minHeight: '600px' }}>
+            <iframe
+              src={project.modelDemoUrl}
+              title="Model Demo"
+              className="w-full border-0"
+              style={{ height: '700px' }}
+              allowFullScreen
+            />
+          </div>
+        </div>
+      </section>
+    );
+  };
+
   const renderSection = (sectionType: ProjectSectionType) => {
     switch (sectionType) {
       case 'hero':
@@ -254,6 +287,9 @@ const ProjectDetail: React.FC = () => {
 
         {/* Render sections in order */}
         {sectionOrder.map(section => renderSection(section))}
+        
+        {/* Model Demo - always after sections for ML projects */}
+        {project.projectType === 'ML' && renderModelDemoSection()}
       </div>
     </div>
   );

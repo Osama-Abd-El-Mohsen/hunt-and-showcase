@@ -27,6 +27,8 @@ export type Database = {
           image: string
           link: string | null
           markdown_content: string | null
+          model_demo_url: string | null
+          project_type: string
           section_order: string[] | null
           technologies: string[]
           title: string
@@ -44,6 +46,8 @@ export type Database = {
           image: string
           link?: string | null
           markdown_content?: string | null
+          model_demo_url?: string | null
+          project_type?: string
           section_order?: string[] | null
           technologies?: string[]
           title: string
@@ -61,6 +65,8 @@ export type Database = {
           image?: string
           link?: string | null
           markdown_content?: string | null
+          model_demo_url?: string | null
+          project_type?: string
           section_order?: string[] | null
           technologies?: string[]
           title?: string
