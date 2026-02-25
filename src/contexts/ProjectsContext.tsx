@@ -10,6 +10,7 @@ export interface ProjectEmbed {
 }
 
 export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery';
+export type ProjectType = 'ML' | 'Data Analysis';
 
 export interface Project {
   id: string;
@@ -20,6 +21,8 @@ export interface Project {
   link?: string;
   github?: string;
   category: string;
+  projectType: ProjectType;
+  modelDemoUrl?: string;
   markdownContent?: string;
   embeds?: ProjectEmbed[];
   gallery?: string[];
@@ -49,6 +52,8 @@ function rowToProject(row: Record<string, unknown>): Project {
     link: row.link as string | undefined,
     github: row.github as string | undefined,
     category: row.category as string,
+    projectType: (row.project_type as ProjectType) || 'ML',
+    modelDemoUrl: row.model_demo_url as string | undefined,
     markdownContent: row.markdown_content as string | undefined,
     embeds: row.embeds as ProjectEmbed[] | undefined,
     gallery: (row.gallery as string[]) ?? [],
@@ -66,6 +71,8 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     link: project.link ?? null,
     github: project.github ?? null,
     category: project.category,
+    project_type: project.projectType || 'ML',
+    model_demo_url: project.modelDemoUrl ?? null,
     markdown_content: project.markdownContent ?? null,
     embeds: project.embeds ?? [],
     gallery: project.gallery ?? [],
@@ -163,6 +170,8 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.link !== undefined) row.link = updates.link ?? null;
     if (updates.github !== undefined) row.github = updates.github ?? null;
     if (updates.category !== undefined) row.category = updates.category;
+    if (updates.projectType !== undefined) row.project_type = updates.projectType;
+    if (updates.modelDemoUrl !== undefined) row.model_demo_url = updates.modelDemoUrl ?? null;
     if (updates.markdownContent !== undefined) row.markdown_content = updates.markdownContent ?? null;
     if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
     if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];

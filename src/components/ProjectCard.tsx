@@ -33,6 +33,9 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
         
         {/* Technologies */}
         <div className="flex flex-wrap gap-2 mb-4">
+          <Badge variant={project.projectType === 'ML' ? 'default' : 'outline'} className="text-xs">
+            {project.projectType === 'ML' ? '🤖 ML' : '📊 DA'}
+          </Badge>
           {project.technologies.slice(0, 3).map((tech) => (
             <Badge key={tech} variant="secondary" className="text-xs font-mono">
               {tech}

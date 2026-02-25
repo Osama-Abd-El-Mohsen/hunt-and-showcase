@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
-import { useProjects, Project, ProjectEmbed, ProjectSectionType } from '@/contexts/ProjectsContext';
+import { useProjects, Project, ProjectEmbed, ProjectSectionType, ProjectType } from '@/contexts/ProjectsContext';
 import { useSiteSettings, Skill, Certification, ExperienceItem } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +32,8 @@ interface ProjectFormData {
   image: string;
   technologies: string;
   category: string;
+  projectType: ProjectType;
+  modelDemoUrl: string;
   link: string;
   github: string;
   markdownContent: string;
@@ -47,7 +49,9 @@ const emptyForm: ProjectFormData = {
   description: '',
   image: '',
   technologies: '',
-  category: 'Business Intelligence',
+  category: '',
+  projectType: 'ML',
+  modelDemoUrl: '',
   link: '',
   github: '',
   markdownContent: '',
@@ -178,6 +182,8 @@ const Admin: React.FC = () => {
         image: project.image,
         technologies: project.technologies.join(', '),
         category: project.category,
+        projectType: project.projectType || 'ML',
+        modelDemoUrl: project.modelDemoUrl || '',
         link: project.link || '',
         github: project.github || '',
         markdownContent: project.markdownContent || '',
@@ -187,7 +193,7 @@ const Admin: React.FC = () => {
       });
     } else {
       setEditingId(null);
-      setFormData({ ...emptyForm, category: settings.projectCategories[0] || 'Business Intelligence', sectionOrder: [...defaultSectionOrder] });
+      setFormData({ ...emptyForm, category: settings.projectCategories[0] || '', sectionOrder: [...defaultSectionOrder] });
     }
     setIsFormOpen(true);
   };
@@ -250,6 +256,8 @@ const Admin: React.FC = () => {
       image: formData.image,
       technologies: formData.technologies.split(',').map(t => t.trim()).filter(Boolean),
       category: formData.category,
+      projectType: formData.projectType,
+      modelDemoUrl: formData.modelDemoUrl || undefined,
       link: formData.link || undefined,
       github: formData.github || undefined,
       markdownContent: formData.markdownContent || undefined,
@@ -525,9 +533,18 @@ const Admin: React.FC = () => {
                         </td>
                         <td className="p-4 font-medium">{project.title}</td>
                         <td className="p-4">
-                          <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs">
-                            {project.category}
-                          </span>
+                          <div className="flex flex-col gap-1">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium w-fit ${
+                              project.projectType === 'ML' 
+                                ? 'bg-accent/20 text-accent' 
+                                : 'bg-primary/10 text-primary'
+                            }`}>
+                              {project.projectType === 'ML' ? '🤖 ML' : '📊 DA'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs">
+                              {project.category}
+                            </span>
+                          </div>
                         </td>
                         <td className="p-4 hidden md:table-cell">
                           <div className="flex flex-wrap gap-1">
@@ -1091,6 +1108,35 @@ const Admin: React.FC = () => {
             <DialogTitle>{editingId ? 'Edit Project' : 'Add New Project'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+            {/* Project Type Selector */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Project Type *</label>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, projectType: 'ML' }))}
+                  className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+                    formData.projectType === 'ML'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+                  }`}
+                >
+                  🤖 ML Project
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormData(prev => ({ ...prev, projectType: 'Data Analysis' }))}
+                  className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+                    formData.projectType === 'Data Analysis'
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+                  }`}
+                >
+                  📊 Data Analysis
+                </button>
+              </div>
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Title *</label>
@@ -1103,7 +1149,9 @@ const Admin: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Category *</label>
+                <label className="block text-sm font-medium mb-2">
+                  {formData.projectType === 'Data Analysis' ? 'Subcategory *' : 'Category *'}
+                </label>
                 <select
                   name="category"
                   value={formData.category}
@@ -1117,6 +1165,22 @@ const Admin: React.FC = () => {
                 </select>
               </div>
             </div>
+
+            {/* Model Demo URL - only for ML projects */}
+            {formData.projectType === 'ML' && (
+              <div>
+                <label className="block text-sm font-medium mb-2">Model Demo URL (optional)</label>
+                <Input
+                  name="modelDemoUrl"
+                  value={formData.modelDemoUrl}
+                  onChange={handleChange}
+                  placeholder="https://huggingface.co/spaces/... or Streamlit/Gradio URL"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Embed a live model demo (Streamlit, Gradio, HuggingFace Spaces, etc.) on the project page
+                </p>
+              </div>
+            )}
 
             <div>
               <label className="block text-sm font-medium mb-2">Description *</label>
