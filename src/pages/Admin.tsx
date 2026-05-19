@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
-import { useProjects, Project, ProjectEmbed, ProjectSectionType, ProjectType } from '@/contexts/ProjectsContext';
+import { useProjects, Project, ProjectEmbed, ProjectSectionType, ProjectType, ProjectStep } from '@/contexts/ProjectsContext';
 import { useSiteSettings, Skill, Certification, ExperienceItem } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import AdminProjectPreview from '@/components/AdminProjectPreview';
 
 interface ProjectFormData {
   title: string;
@@ -42,6 +43,7 @@ interface ProjectFormData {
   embeds: string;
   gallery: string;
   sectionOrder: ProjectSectionType[];
+  steps: string;
 }
 
 const defaultSectionOrder: ProjectSectionType[] = ['hero', 'markdown', 'embeds', 'gallery'];
@@ -62,6 +64,445 @@ const emptyForm: ProjectFormData = {
   embeds: '',
   gallery: '',
   sectionOrder: [...defaultSectionOrder],
+  steps: '',
+};
+
+interface AdminProjectFormProps {
+  formData: ProjectFormData;
+  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+  handleSubmit: (e: React.FormEvent) => void;
+  closeEditor: () => void;
+  setIsPreviewOpen: (v: boolean) => void;
+  editingId: string | null;
+  setFormData: React.Dispatch<React.SetStateAction<ProjectFormData>>;
+  settings: any;
+  stepsList: ProjectStep[];
+  setStepsList: React.Dispatch<React.SetStateAction<ProjectStep[]>>;
+}
+
+export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, handleChange, handleSubmit, closeEditor, setIsPreviewOpen, editingId, setFormData, settings, stepsList, setStepsList }) => {
+  const allowed = settings.projectTypeTemplates?.[formData.projectType] || ['title', 'description', 'image', 'technologies', 'category', 'subCategory', 'sectionOrder'];
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+      {/* Project Type Selector */}
+      <div>
+        <label className="block text-sm font-medium mb-2">Project Type *</label>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({ 
+              ...prev, 
+              projectType: 'ML',
+              category: 'ML',
+              subCategory: settings.projectSubCategories['ML']?.[0] || '',
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'ML'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            🤖 ML Project
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({ 
+              ...prev, 
+              projectType: 'Data Analysis',
+              category: 'Data Analysis',
+              subCategory: '',
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'Data Analysis'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            📊 Data Analysis
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({
+              ...prev,
+              projectType: 'MEP',
+              category: 'MEP',
+              subCategory: '',
+              sectionOrder: ['hero', 'steps', 'markdown', 'embeds', 'gallery'],
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'MEP'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            🧭 MEP
+          </button>
+        </div>
+      </div>
+
+      {/* The rest of the form (title, selects, description, etc.) */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        {allowed.includes('title') && (
+          <div>
+            <label className="block text-sm font-medium mb-2">Title {allowed.includes('title') ? '*' : ''}</label>
+            <Input
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Project title"
+              required={false}
+            />
+          </div>
+        )}
+
+        {(allowed.includes('category') || allowed.includes('subCategory')) && (
+          <div>
+            <label className="block text-sm font-medium mb-2">{formData.projectType === 'ML' ? 'Sub-Category' : 'Category'}</label>
+            <select
+              name={formData.projectType === 'ML' ? 'subCategory' : 'category'}
+              value={formData.projectType === 'ML' ? formData.subCategory : formData.category}
+              onChange={(e) => {
+                if (formData.projectType === 'ML') {
+                  setFormData(prev => ({ ...prev, subCategory: e.target.value }));
+                } else {
+                  setFormData(prev => ({ ...prev, category: e.target.value }));
+                }
+              }}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+            >
+              <option value="">-- Select {formData.projectType === 'ML' ? 'Sub-Category' : 'Category'} --</option>
+              {formData.projectType === 'ML' ? (
+                settings.projectSubCategories['ML']?.map((sub: string) => (
+                  <option key={sub} value={sub}>{sub}</option>
+                ))
+              ) : (
+                settings.projectSubCategories[formData.projectType === 'MEP' ? 'MEP' : 'Data Analysis']?.map((sub: string) => (
+                  <option key={sub} value={sub}>{sub}</option>
+                ))
+              )}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {allowed.includes('steps') && formData.projectType === 'MEP' && (
+        <>
+          <div>
+            <label className="block text-sm font-medium mb-2">Category *</label>
+            <select
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+              required
+            >
+              <option value="MEP">MEP</option>
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">MEP projects are categorized as "MEP"</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">MEP Sub-Category *</label>
+            <select
+              name="subCategory"
+              value={formData.subCategory}
+              onChange={(e) => setFormData(prev => ({ ...prev, subCategory: e.target.value }))}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+              required
+            >
+              <option value="">-- Select Sub-Category --</option>
+              <option value="HVAC">HVAC</option>
+              <option value="FireFighthing">FireFighthing</option>
+              <option value="Plumbing">Plumbing</option>
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">You can manage MEP sub-categories later from general settings.</p>
+          </div>
+        </>
+      )}
+
+      {allowed.includes('description') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Description</label>
+          <Textarea
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            placeholder="Project description"
+            rows={3}
+          />
+        </div>
+      )}
+
+      {allowed.includes('image') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Image URL</label>
+          <Input
+            name="image"
+            value={formData.image}
+            onChange={handleChange}
+            placeholder="https://example.com/image.jpg"
+          />
+        </div>
+      )}
+
+      {allowed.includes('technologies') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Technologies (comma-separated)</label>
+          <Input
+            name="technologies"
+            value={formData.technologies}
+            onChange={handleChange}
+            placeholder="Python, SQL, Tableau"
+          />
+        </div>
+      )}
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        {allowed.includes('link') && (
+          <div>
+            <label className="block text-sm font-medium mb-2">Live/Report Link (optional)</label>
+            <Input
+              name="link"
+              value={formData.link}
+              onChange={handleChange}
+              placeholder="https://example.com"
+            />
+          </div>
+        )}
+        {allowed.includes('github') && (
+          <div>
+            <label className="block text-sm font-medium mb-2">GitHub (optional)</label>
+            <Input
+              name="github"
+              value={formData.github}
+              onChange={handleChange}
+              placeholder="https://github.com/..."
+            />
+          </div>
+        )}
+      </div>
+
+      {formData.projectType === 'ML' && allowed.includes('embedLink') && (
+        <>
+          <div>
+            <label className="block text-sm font-medium mb-2">Embed Link (Streamlit, Gradio, etc.)</label>
+            <Input
+              name="embedLink"
+              value={formData.embedLink}
+              onChange={handleChange}
+              placeholder="https://your-app.streamlit.app/"
+            />
+            <p className="text-xs text-muted-foreground mt-2">✅ Paste your Streamlit, Gradio, or HuggingFace Spaces URL to embed the live model demo</p>
+          </div>
+
+          {allowed.includes('modelDemoUrl') && (
+            <div>
+              <label className="block text-sm font-medium mb-2">Model Demo URL (legacy, use Embed Link above)</label>
+              <Input
+                name="modelDemoUrl"
+                value={formData.modelDemoUrl}
+                onChange={handleChange}
+                placeholder="https://huggingface.co/spaces/..."
+              />
+              <p className="text-xs text-muted-foreground mt-1">(Deprecated - use Embed Link instead)</p>
+            </div>
+          )}
+        </>
+      )}
+
+      {allowed.includes('markdownContent') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Markdown Content (optional)</label>
+          <Textarea
+            name="markdownContent"
+            value={formData.markdownContent}
+            onChange={handleChange}
+            placeholder="## Overview\nWrite your project details in markdown format..."
+            rows={6}
+            className="font-mono text-sm"
+          />
+        </div>
+      )}
+
+      {allowed.includes('embeds') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Embeds (optional). Supports Power BI <span className="font-mono">&lt;iframe&gt;</span> and Tableau embeds. Separate multiple embeds with <span className="font-mono">---</span> on a new line.</label>
+          <Textarea
+            name="embeds"
+            value={formData.embeds}
+            onChange={handleChange}
+            placeholder={`Power BI example:\n[x] <iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n[x] <div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\n[x] Dashboard Name|https://example.com/embed\n[ ] Disabled Dashboard|https://example.com/embed`}
+            rows={8}
+            className="font-mono text-sm"
+          />
+          <p className="text-xs text-muted-foreground mt-1">Use [x] to enable or [ ] to disable embeds. Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
+        </div>
+      )}
+
+      {allowed.includes('gallery') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Gallery Images (one URL per line, optional)</label>
+          <Textarea
+            name="gallery"
+            value={formData.gallery}
+            onChange={handleChange}
+            placeholder="https://example.com/screenshot1.jpg\nhttps://example.com/screenshot2.jpg"
+            rows={3}
+            className="font-mono text-sm"
+          />
+        </div>
+      )}
+
+      {allowed.includes('steps') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Method Execution Plan — Steps</label>
+          <p className="text-xs text-muted-foreground mb-3">Add, reorder, and edit each step's title, description, and image.</p>
+          <div className="space-y-3">
+            {stepsList.map((step, idx) => (
+              <div key={idx} className="p-3 border border-border rounded-lg bg-secondary/30">
+                <div className="flex items-start gap-3">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold">{idx + 1}</div>
+                    <div className="flex flex-col gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          if (idx === 0) return;
+                          const next = [...stepsList];
+                          [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                          setStepsList(next);
+                        }}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          if (idx === stepsList.length - 1) return;
+                          const next = [...stepsList];
+                          [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                          setStepsList(next);
+                        }}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <Input
+                      value={step.title || ''}
+                      onChange={(e) => {
+                        const next = [...stepsList];
+                        next[idx] = { ...next[idx], title: e.target.value };
+                        setStepsList(next);
+                      }}
+                      placeholder="Step title (short)"
+                      className="mb-2"
+                    />
+                    <Textarea
+                      value={step.description || ''}
+                      onChange={(e) => {
+                        const next = [...stepsList];
+                        next[idx] = { ...next[idx], description: e.target.value };
+                        setStepsList(next);
+                      }}
+                      placeholder="Step details / description"
+                      rows={3}
+                      className="mb-2"
+                    />
+                    <Input
+                      value={step.image || ''}
+                      onChange={(e) => {
+                        const next = [...stepsList];
+                        next[idx] = { ...next[idx], image: e.target.value };
+                        setStepsList(next);
+                      }}
+                      placeholder="Image URL (optional)"
+                      className="mb-2"
+                    />
+                    <div className="flex justify-end">
+                      <Button variant="ghost" size="sm" onClick={() => setStepsList(stepsList.filter((_, i) => i !== idx))}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="pt-3">
+            <Button onClick={() => setStepsList([...stepsList, { title: '', description: '', image: '' }])}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Step
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {allowed.includes('sectionOrder') && (
+        <div>
+          <label className="block text-sm font-medium mb-2">Section Order</label>
+          <p className="text-xs text-muted-foreground mb-3">Drag or use arrows to reorder how sections appear on the project page</p>
+          <div className="space-y-2">
+            {formData.sectionOrder.map((section, index) => (
+              <div key={section} className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border">
+                <GripVertical className="h-4 w-4 text-muted-foreground" />
+                <span className="flex-1 capitalize font-medium">{section}</span>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    disabled={index === 0}
+                    onClick={() => {
+                      const newOrder = [...formData.sectionOrder];
+                      [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
+                      setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                    }}
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    disabled={index === formData.sectionOrder.length - 1}
+                    onClick={() => {
+                      const newOrder = [...formData.sectionOrder];
+                      [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+                      setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                    }}
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Minimal actions: preview, cancel, submit */}
+      <div className="flex gap-3 pt-4">
+        <Button type="button" variant="outline" onClick={() => setIsPreviewOpen(true)} className="flex-1">
+          Preview
+        </Button>
+        <Button type="button" variant="outline" onClick={closeEditor} className="flex-1">
+          <X className="mr-2 h-4 w-4" />
+          Cancel
+        </Button>
+        <Button type="submit" className="flex-1">
+          <Save className="mr-2 h-4 w-4" />
+          {editingId ? 'Update' : 'Create'}
+        </Button>
+      </div>
+    </form>
+  );
 };
 
 const Admin: React.FC = () => {
@@ -71,8 +512,14 @@ const Admin: React.FC = () => {
   const navigate = useNavigate();
   
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [inlineEditId, setInlineEditId] = useState<string | null>(null);
+  const [inlineEditData, setInlineEditData] = useState<{ title?: string; image?: string; category?: string; subCategory?: string }>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<ProjectFormData>(emptyForm);
+  const [stepsList, setStepsList] = useState<ProjectStep[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // Settings form states
@@ -86,6 +533,12 @@ const Admin: React.FC = () => {
       acc[cat] = subs.join(', ');
       return acc;
     }, {} as Record<string, string>)
+  );
+  const [projectTypeTemplates, setProjectTypeTemplates] = useState<Record<string, string[]>>(
+    Object.entries(settings.projectTypeTemplates || {}).reduce((acc, [cat, fields]) => {
+      acc[cat] = Array.isArray(fields) ? fields : (fields as any || []);
+      return acc;
+    }, {} as Record<string, string[]>)
   );
   const [footerTagline, setFooterTagline] = useState(settings.footerTagline);
   
@@ -139,6 +592,12 @@ const Admin: React.FC = () => {
         acc[cat] = subs.join(', ');
         return acc;
       }, {} as Record<string, string>)
+    );
+    setProjectTypeTemplates(
+      Object.entries(settings.projectTypeTemplates || {}).reduce((acc, [cat, fields]) => {
+        acc[cat] = Array.isArray(fields) ? fields : (fields as any || []);
+        return acc;
+      }, {} as Record<string, string[]>)
     );
     setFooterTagline(settings.footerTagline);
     setContactEmail(settings.contactInfo.email);
@@ -207,8 +666,10 @@ const Admin: React.FC = () => {
         markdownContent: project.markdownContent || '',
         embeds: embedsText,
         gallery: project.gallery?.join('\n') || '',
+        steps: project.steps?.map(s => `${(s.title || s.description || '')}|${s.image}`).join('\n') || '',
         sectionOrder: project.sectionOrder || [...defaultSectionOrder],
       });
+      setStepsList(project.steps || []);
     } else {
       setEditingId(null);
       // Initialize new project form with proper defaults based on project type
@@ -219,25 +680,56 @@ const Admin: React.FC = () => {
         sectionOrder: [...defaultSectionOrder],
       };
       setFormData(defaultFormData);
+      setStepsList([]);
     }
-    setIsFormOpen(true);
+    setIsFormOpen(false);
+    setShowEditor(true);
+  };
+
+  const availableTemplateFields = [
+    'title', 'description', 'image', 'technologies', 'category', 'subCategory',
+    'embedLink', 'modelDemoUrl', 'link', 'github', 'markdownContent', 'embeds', 'gallery', 'steps', 'sectionOrder'
+  ];
+
+  const closeEditor = () => {
+    setShowEditor(false);
+    setEditingId(null);
+    setFormData(emptyForm);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Validate required fields
-    if (!formData.title || !formData.description || !formData.image || !formData.technologies || !formData.category) {
-      toast.error('Please fill in all required fields');
+    const allowed = settings.projectTypeTemplates?.[formData.projectType] || ['title', 'description', 'image', 'technologies', 'category', 'subCategory', 'sectionOrder'];
+
+    // Validate required fields based on template
+    if (allowed.includes('title') && !formData.title) {
+      toast.error('Please provide a title');
+      return;
+    }
+    if (allowed.includes('description') && !formData.description) {
+      toast.error('Please provide a description');
+      return;
+    }
+    if (allowed.includes('image') && !formData.image) {
+      toast.error('Please provide an image URL');
+      return;
+    }
+    if (allowed.includes('technologies') && !formData.technologies) {
+      toast.error('Please list technologies');
       return;
     }
 
-    if (formData.projectType === 'ML' && !formData.subCategory) {
+    if (formData.projectType === 'ML' && allowed.includes('subCategory') && !formData.subCategory) {
       toast.error('Please select a sub-category for ML projects');
       return;
     }
 
-    if (formData.projectType === 'Data Analysis' && !formData.category) {
+    if (formData.projectType === 'MEP' && allowed.includes('subCategory') && !formData.subCategory) {
+      toast.error('Please select a sub-category for MEP projects');
+      return;
+    }
+
+    if (formData.projectType === 'Data Analysis' && allowed.includes('category') && !formData.category) {
       toast.error('Please select a category for Data Analysis projects');
       return;
     }
@@ -290,44 +782,386 @@ const Admin: React.FC = () => {
       .filter(e => e.url || e.rawHtml);
 
     const gallery = formData.gallery.split('\n').map(s => s.trim()).filter(Boolean);
+    const steps = stepsList.length > 0 ? stepsList.map(s => ({ title: s.title, description: s.description, image: s.image })) : formData.steps.split('\n').map(s => s.trim()).filter(Boolean).map(line => {
+      const [previewPart, imagePart] = line.split('|');
+      return {
+        // legacy fallback: put entire preview part into description
+        title: undefined,
+        description: (previewPart || '').trim(),
+        image: (imagePart || '').trim(),
+      };
+    });
     
-    const projectData = {
-      title: formData.title,
-      description: formData.description,
-      image: formData.image,
-      technologies: formData.technologies.split(',').map(t => t.trim()).filter(Boolean),
-      category: formData.category,
-      subCategory: formData.subCategory || undefined,
-      projectType: formData.projectType,
-      modelDemoUrl: formData.embedLink || formData.modelDemoUrl || undefined,
-      link: formData.link || undefined,
-      github: formData.github || undefined,
-      markdownContent: formData.markdownContent || undefined,
-      embeds: embeds,
-      gallery: gallery.length > 0 ? gallery : undefined,
-      sectionOrder: formData.sectionOrder,
-    };
+    const projectData: any = { projectType: formData.projectType, sectionOrder: formData.sectionOrder };
+    if (allowed.includes('title')) projectData.title = formData.title;
+    if (allowed.includes('description')) projectData.description = formData.description;
+    if (allowed.includes('image')) projectData.image = formData.image;
+    if (allowed.includes('technologies')) projectData.technologies = formData.technologies.split(',').map(t => t.trim()).filter(Boolean);
+    if (allowed.includes('category')) projectData.category = formData.category;
+    if (allowed.includes('subCategory') && formData.subCategory) projectData.subCategory = formData.subCategory;
+    if (allowed.includes('embedLink') || allowed.includes('modelDemoUrl')) projectData.modelDemoUrl = formData.embedLink || formData.modelDemoUrl || undefined;
+    if (allowed.includes('link')) projectData.link = formData.link || undefined;
+    if (allowed.includes('github')) projectData.github = formData.github || undefined;
+    if (allowed.includes('markdownContent')) projectData.markdownContent = formData.markdownContent || undefined;
+    if (allowed.includes('embeds')) projectData.embeds = embeds;
+    if (allowed.includes('gallery') && gallery.length > 0) projectData.gallery = gallery;
+    if (allowed.includes('steps') && steps.length > 0) projectData.steps = steps;
 
     if (editingId) {
       updateProject(editingId, projectData).then(() => {
         toast.success('Project updated successfully');
         setIsFormOpen(false);
+        setShowEditor(false);
         setFormData(emptyForm);
       }).catch((err) => {
         console.error('Error updating project:', err);
-        toast.error('Failed to update project');
+        toast.error(err?.message || 'Failed to update project');
       });
     } else {
       addProject(projectData).then(() => {
         toast.success('Project added successfully');
         setIsFormOpen(false);
+        setShowEditor(false);
         setFormData(emptyForm);
       }).catch((err) => {
         console.error('Error adding project:', err);
-        toast.error('Failed to add project');
+        toast.error(err?.message || 'Failed to add project');
       });
     }
   };
+
+  const ProjectForm: React.FC = () => (
+    <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+      {/* Project Type Selector */}
+      <div>
+        <label className="block text-sm font-medium mb-2">Project Type *</label>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({ 
+              ...prev, 
+              projectType: 'ML',
+              category: 'ML',
+              subCategory: settings.projectSubCategories['ML']?.[0] || '',
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'ML'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            🤖 ML Project
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({ 
+              ...prev, 
+              projectType: 'Data Analysis',
+              category: 'Data Analysis',
+              subCategory: '',
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'Data Analysis'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            📊 Data Analysis
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData(prev => ({
+              ...prev,
+              projectType: 'MEP',
+              category: 'MEP',
+              subCategory: '',
+              sectionOrder: ['hero', 'steps', 'markdown', 'embeds', 'gallery'],
+            }))}
+            className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
+              formData.projectType === 'MEP'
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
+            }`}
+          >
+            🧭 MEP
+          </button>
+        </div>
+      </div>
+
+      {/* The rest of the form is rendered by reusing the existing JSX from the modal to avoid duplication. */}
+      {/* Title, category, description, image, etc. */}
+      {/* For brevity, render the same content as the modal by embedding a fragment of the modal form here. */}
+      {/* Title */}
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Title *</label>
+          <Input
+            name="title"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder="Project title"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">{formData.projectType === 'ML' ? 'Sub-Category *' : 'Category *'}</label>
+          <select
+            name={formData.projectType === 'ML' ? 'subCategory' : 'category'}
+            value={formData.projectType === 'ML' ? formData.subCategory : formData.category}
+            onChange={(e) => {
+              if (formData.projectType === 'ML') {
+                setFormData(prev => ({ ...prev, subCategory: e.target.value }));
+              } else {
+                setFormData(prev => ({ ...prev, category: e.target.value }));
+              }
+            }}
+            className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+            required
+          >
+            <option value="">-- Select {formData.projectType === 'ML' ? 'Sub-Category' : 'Category'} --</option>
+            {formData.projectType === 'ML' ? (
+              settings.projectSubCategories['ML']?.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))
+            ) : (
+              settings.projectSubCategories['Data Analysis']?.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))
+            )}
+          </select>
+        </div>
+      </div>
+
+      {/* MEP specific fields (show when projectType === 'MEP') */}
+      {formData.projectType === 'MEP' && (
+        <>
+          <div>
+            <label className="block text-sm font-medium mb-2">Category *</label>
+            <select
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+              required
+            >
+              <option value="MEP">MEP</option>
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">MEP projects are categorized as "MEP"</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">MEP Sub-Category *</label>
+            <select
+              name="subCategory"
+              value={formData.subCategory}
+              onChange={(e) => setFormData(prev => ({ ...prev, subCategory: e.target.value }))}
+              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+              required
+            >
+              <option value="">-- Select Sub-Category --</option>
+              <option value="HVAC">HVAC</option>
+              <option value="FireFighthing">FireFighthing</option>
+              <option value="Plumbing">Plumbing</option>
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">You can manage MEP sub-categories later from general settings.</p>
+          </div>
+        </>
+      )}
+
+      {/* Keep remaining fields (description, image, technologies, links, markdown, embeds, gallery, steps, section order) */}
+      {/* Description */}
+      <div>
+        <label className="block text-sm font-medium mb-2">Description *</label>
+        <Textarea
+          name="description"
+          value={formData.description}
+          onChange={handleChange}
+          placeholder="Project description"
+          rows={3}
+          required
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Image URL *</label>
+        <Input
+          name="image"
+          value={formData.image}
+          onChange={handleChange}
+          placeholder="https://example.com/image.jpg"
+          required
+        />
+      </div>
+
+      {/* Technologies */}
+      <div>
+        <label className="block text-sm font-medium mb-2">Technologies (comma-separated) *</label>
+        <Input
+          name="technologies"
+          value={formData.technologies}
+          onChange={handleChange}
+          placeholder="Python, SQL, Tableau"
+          required
+        />
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium mb-2">Live/Report Link (optional)</label>
+          <Input
+            name="link"
+            value={formData.link}
+            onChange={handleChange}
+            placeholder="https://example.com"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium mb-2">GitHub (optional)</label>
+          <Input
+            name="github"
+            value={formData.github}
+            onChange={handleChange}
+            placeholder="https://github.com/..."
+          />
+        </div>
+      </div>
+
+      {/* ML-specific embed fields */}
+      {formData.projectType === 'ML' && (
+        <>
+          <div>
+            <label className="block text-sm font-medium mb-2">Embed Link (Streamlit, Gradio, etc.)</label>
+            <Input
+              name="embedLink"
+              value={formData.embedLink}
+              onChange={handleChange}
+              placeholder="https://your-app.streamlit.app/"
+            />
+            <p className="text-xs text-muted-foreground mt-2">✅ Paste your Streamlit, Gradio, or HuggingFace Spaces URL to embed the live model demo</p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">Model Demo URL (legacy, use Embed Link above)</label>
+            <Input
+              name="modelDemoUrl"
+              value={formData.modelDemoUrl}
+              onChange={handleChange}
+              placeholder="https://huggingface.co/spaces/..."
+            />
+            <p className="text-xs text-muted-foreground mt-1">(Deprecated - use Embed Link instead)</p>
+          </div>
+        </>
+      )}
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Markdown Content (optional)</label>
+        <Textarea
+          name="markdownContent"
+          value={formData.markdownContent}
+          onChange={handleChange}
+          placeholder="## Overview\nWrite your project details in markdown format..."
+          rows={6}
+          className="font-mono text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Embeds (optional). Supports Power BI <span className="font-mono">&lt;iframe&gt;</span> and Tableau embeds. Separate multiple embeds with <span className="font-mono">---</span> on a new line.</label>
+        <Textarea
+          name="embeds"
+          value={formData.embeds}
+          onChange={handleChange}
+          placeholder={`Power BI example:\n[x] <iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n[x] <div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\n[x] Dashboard Name|https://example.com/embed\n[ ] Disabled Dashboard|https://example.com/embed`}
+          rows={8}
+          className="font-mono text-sm"
+        />
+        <p className="text-xs text-muted-foreground mt-1">Use [x] to enable or [ ] to disable embeds. Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Gallery Images (one URL per line, optional)</label>
+        <Textarea
+          name="gallery"
+          value={formData.gallery}
+          onChange={handleChange}
+          placeholder="https://example.com/screenshot1.jpg\nhttps://example.com/screenshot2.jpg"
+          rows={3}
+          className="font-mono text-sm"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">MEP Steps (one per line: preview text | image URL)</label>
+        <Textarea
+          name="steps"
+          value={formData.steps}
+          onChange={handleChange}
+          placeholder={`Step 1 preview text | https://example.com/step1.jpg\nStep 2 preview text | https://example.com/step2.jpg`}
+          rows={4}
+          className="font-mono text-sm"
+        />
+        <p className="text-xs text-muted-foreground mt-1">Enter one step per line using a pipe to separate preview text and image URL.</p>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-2">Section Order</label>
+        <p className="text-xs text-muted-foreground mb-3">Drag or use arrows to reorder how sections appear on the project page</p>
+        <div className="space-y-2">
+          {formData.sectionOrder.map((section, index) => (
+            <div key={section} className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border">
+              <GripVertical className="h-4 w-4 text-muted-foreground" />
+              <span className="flex-1 capitalize font-medium">{section}</span>
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={index === 0}
+                  onClick={() => {
+                    const newOrder = [...formData.sectionOrder];
+                    [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
+                    setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                  }}
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  disabled={index === formData.sectionOrder.length - 1}
+                  onClick={() => {
+                    const newOrder = [...formData.sectionOrder];
+                    [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+                    setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
+                  }}
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Minimal actions: preview, cancel, submit */}
+      <div className="flex gap-3 pt-4">
+        <Button type="button" variant="outline" onClick={() => setIsPreviewOpen(true)} className="flex-1">
+          Preview
+        </Button>
+        <Button type="button" variant="outline" onClick={closeEditor} className="flex-1">
+          <X className="mr-2 h-4 w-4" />
+          Cancel
+        </Button>
+        <Button type="submit" className="flex-1">
+          <Save className="mr-2 h-4 w-4" />
+          {editingId ? 'Update' : 'Create'}
+        </Button>
+      </div>
+    </form>
+  );
 
   const handleDelete = () => {
     if (deleteId) {
@@ -347,6 +1181,11 @@ const Admin: React.FC = () => {
       return acc;
     }, {} as Record<string, string[]>);
 
+    const projectTypeTemplatesObj = Object.entries(projectTypeTemplates).reduce((acc, [cat, fields]) => {
+      acc[cat] = Array.isArray(fields) ? fields : (fields as any || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+      return acc;
+    }, {} as Record<string, string[]>);
+
     const success = await updateSettings({
       ownerName,
       logoUrl,
@@ -354,6 +1193,7 @@ const Admin: React.FC = () => {
       adminPassword,
       projectCategories: categories.split(',').map(c => c.trim()).filter(Boolean),
       projectSubCategories: projectSubCategoriesObj,
+      projectTypeTemplates: projectTypeTemplatesObj,
       footerTagline,
     });
     if (success) {
@@ -438,6 +1278,17 @@ const Admin: React.FC = () => {
     }
   };
 
+  // Reorder projects by updating displayOrder for the entire list.
+  const reorderProjects = async (index: number, direction: 'up' | 'down') => {
+    const newProjects = [...projects];
+    const [moved] = newProjects.splice(index, 1);
+    const insertAt = direction === 'up' ? index - 1 : index + 1;
+    newProjects.splice(insertAt, 0, moved);
+
+    // Persist new display order for all affected projects
+    await Promise.all(newProjects.map((p, i) => updateProject(p.id, { displayOrder: i })));
+  };
+
   const addSkill = () => {
     setSkills([...skills, { name: '', level: 80, category: 'Programming' }]);
   };
@@ -490,6 +1341,10 @@ const Admin: React.FC = () => {
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">General</span>
             </TabsTrigger>
+            <TabsTrigger value="project-types" className="flex items-center gap-2">
+              <GripVertical className="h-4 w-4" />
+              <span className="hidden sm:inline">Project Types</span>
+            </TabsTrigger>
             <TabsTrigger value="about" className="flex items-center gap-2">
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">About</span>
@@ -525,21 +1380,47 @@ const Admin: React.FC = () => {
               </Button>
             </div>
 
-            <div className="card-elevated overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <div className="card-elevated overflow-hidden">
+                    <div className="p-4 border-b">
+                      <div className="flex items-center justify-between gap-3">
+                        <input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search projects..."
+                          className="w-full md:w-1/2 px-3 py-2 border rounded-md bg-background text-sm"
+                        />
+                        <div className="hidden md:flex gap-2">
+                          <Button onClick={() => { setSearchQuery(''); }} variant="ghost">Clear</Button>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
                   <thead className="bg-secondary/50">
                     <tr>
                       <th className="text-left p-4 font-medium w-16">Order</th>
-                      <th className="text-left p-4 font-medium">Image</th>
                       <th className="text-left p-4 font-medium">Title</th>
+                      <th className="text-left p-4 font-medium">Image</th>
                       <th className="text-left p-4 font-medium">Category</th>
                       <th className="text-left p-4 font-medium hidden md:table-cell">Technologies</th>
                       <th className="text-right p-4 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {projects.map((project, index) => (
+                    {projects
+                      .filter(p => {
+                        const q = searchQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          p.title.toLowerCase().includes(q) ||
+                          p.category.toLowerCase().includes(q) ||
+                          (p.subCategory || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((project, index) => (
                       <tr key={project.id} className="hover:bg-secondary/30 transition-colors">
                         <td className="p-4">
                           <div className="flex flex-col gap-1">
@@ -548,15 +1429,7 @@ const Admin: React.FC = () => {
                               size="icon"
                               className="h-6 w-6"
                               disabled={index === 0}
-                              onClick={async () => {
-                                const prevProject = projects[index - 1];
-                                const currentOrder = index;
-                                const prevOrder = index - 1;
-                                await Promise.all([
-                                  updateProject(project.id, { displayOrder: prevOrder }),
-                                  updateProject(prevProject.id, { displayOrder: currentOrder }),
-                                ]);
-                              }}
+                              onClick={async () => { await reorderProjects(index, 'up'); }}
                               aria-label="Move project up"
                             >
                               <ArrowUp className="h-3 w-3" />
@@ -566,37 +1439,47 @@ const Admin: React.FC = () => {
                               size="icon"
                               className="h-6 w-6"
                               disabled={index === projects.length - 1}
-                              onClick={async () => {
-                                const nextProject = projects[index + 1];
-                                const currentOrder = index;
-                                const nextOrder = index + 1;
-                                await Promise.all([
-                                  updateProject(project.id, { displayOrder: nextOrder }),
-                                  updateProject(nextProject.id, { displayOrder: currentOrder }),
-                                ]);
-                              }}
+                              onClick={async () => { await reorderProjects(index, 'down'); }}
                               aria-label="Move project down"
                             >
                               <ArrowDown className="h-3 w-3" />
                             </Button>
                           </div>
                         </td>
-                        <td className="p-4">
-                          <img
-                            src={project.image}
-                            alt={project.title}
-                            className="w-16 h-12 object-cover rounded-md"
-                          />
+                        <td className="p-4 font-medium">
+                          {inlineEditId === project.id ? (
+                            <Input
+                              value={inlineEditData.title ?? project.title}
+                              onChange={(e) => setInlineEditData(prev => ({ ...prev, title: e.target.value }))}
+                            />
+                          ) : (
+                            project.title
+                          )}
                         </td>
-                        <td className="p-4 font-medium">{project.title}</td>
+                        <td className="p-4">
+                          {inlineEditId === project.id ? (
+                            <Input
+                              value={inlineEditData.image ?? project.image}
+                              onChange={(e) => setInlineEditData(prev => ({ ...prev, image: e.target.value }))}
+                            />
+                          ) : (
+                            <img
+                              src={project.image}
+                              alt={project.title}
+                              className="w-16 h-12 object-cover rounded-md"
+                            />
+                          )}
+                        </td>
                         <td className="p-4">
                           <div className="flex flex-col gap-1">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium w-fit ${
-                              project.projectType === 'ML' 
-                                ? 'bg-accent/20 text-accent' 
-                                : 'bg-primary/10 text-primary'
+                              project.projectType === 'ML'
+                                ? 'bg-accent/20 text-accent'
+                                : project.projectType === 'Data Analysis'
+                                ? 'bg-primary/10 text-primary'
+                                : 'bg-secondary/10 text-secondary'
                             }`}>
-                              {project.projectType === 'ML' ? '🤖 ML' : '📊 DA'}
+                              {project.projectType === 'ML' ? '🤖 ML' : project.projectType === 'Data Analysis' ? '📊 DA' : '🧭 MEP'}
                             </span>
                             <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs">
                               {project.category}
@@ -619,33 +1502,88 @@ const Admin: React.FC = () => {
                         </td>
                         <td className="p-4">
                           <div className="flex justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleOpenForm(project)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeleteId(project.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {inlineEditId === project.id ? (
+                              <>
+                                <Button
+                                  onClick={async () => {
+                                    // save inline
+                                    await updateProject(project.id, {
+                                      title: inlineEditData.title ?? project.title,
+                                      image: inlineEditData.image ?? project.image,
+                                    });
+                                    setInlineEditId(null);
+                                    setInlineEditData({});
+                                    toast.success('Project updated');
+                                  }}
+                                >Save</Button>
+                                <Button variant="ghost" onClick={() => { setInlineEditId(null); setInlineEditData({}); }}>Cancel</Button>
+                              </>
+                            ) : (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleOpenForm(project)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => { setInlineEditId(project.id); setInlineEditData({ title: project.title, image: project.image, category: project.category, subCategory: project.subCategory }); }}
+                                >Quick</Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => setDeleteId(project.id)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                  </div>
+
+                  {projects.length === 0 && (
+                    <div className="text-center py-12">
+                      <p className="text-muted-foreground">No projects yet. Add your first project!</p>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {projects.length === 0 && (
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground">No projects yet. Add your first project!</p>
-                </div>
+              <div className="lg:col-span-1">
+                {showEditor ? (
+                  <div className="card-elevated p-4">
+                    <h3 className="text-lg font-semibold mb-4">{editingId ? 'Edit Project' : 'New Project'}</h3>
+                    <AdminProjectForm
+                      formData={formData}
+                      handleChange={handleChange}
+                      handleSubmit={handleSubmit}
+                      closeEditor={closeEditor}
+                      setIsPreviewOpen={setIsPreviewOpen}
+                      editingId={editingId}
+                      setFormData={setFormData}
+                      settings={settings}
+                      stepsList={stepsList}
+                      setStepsList={setStepsList}
+                    />
+                  </div>
+                ) : (
+                  <div className="card-elevated p-6 flex flex-col items-center justify-center">
+                    <p className="text-muted-foreground mb-4">Select a project to edit, or create a new one.</p>
+                    <p className="text-sm text-center text-muted-foreground">Click "Add Project" above to create a new project.</p>
+                  </div>
+                )}
+              </div>
+              {isPreviewOpen && (
+                <AdminProjectPreview isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} formData={formData} />
               )}
             </div>
           </TabsContent>
@@ -730,6 +1668,8 @@ const Admin: React.FC = () => {
                     })}
                   </div>
                 </div>
+
+                {/* Project type templates moved to its own tab */}
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Footer Tagline</label>
@@ -919,6 +1859,64 @@ const Admin: React.FC = () => {
                 <Save className="mr-2 h-4 w-4" />
                 Save Experience & Education
               </Button>
+            </div>
+          </TabsContent>
+
+          {/* Project Types Tab */}
+          <TabsContent value="project-types" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">Project Type Templates</h2>
+              <p className="text-sm text-muted-foreground">Define which fields are commonly used for each project type.</p>
+
+              <div className="space-y-3 mt-4">
+                {categories.split(',').map(cat => {
+                  const catTrimmed = cat.trim();
+                  return catTrimmed ? (
+                    <div key={catTrimmed} className="p-4 bg-secondary/30 rounded-md border border-border">
+                      <label className="block text-sm font-semibold mb-2">{catTrimmed}</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {availableTemplateFields.map(field => (
+                          <label key={field} className="inline-flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={(projectTypeTemplates[catTrimmed] || []).includes(field)}
+                              onChange={(e) => {
+                                setProjectTypeTemplates(prev => {
+                                  const prevArr = prev[catTrimmed] || [];
+                                  const nextArr = e.target.checked ? [...prevArr, field] : prevArr.filter(f => f !== field);
+                                  return { ...prev, [catTrimmed]: nextArr };
+                                });
+                              }}
+                            />
+                            <span className="text-sm">{field}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {(projectTypeTemplates[catTrimmed] || []).length} fields configured
+                      </p>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+
+              <div className="pt-4">
+                <Button onClick={async () => {
+                  const projectTypeTemplatesObj = Object.entries(projectTypeTemplates).reduce((acc, [cat, fields]) => {
+                    acc[cat] = Array.isArray(fields) ? fields : (fields || '').toString().split(',').map((s: string) => s.trim()).filter(Boolean);
+                    return acc;
+                  }, {} as Record<string, string[]>);
+                  const success = await updateSettings({ projectTypeTemplates: projectTypeTemplatesObj });
+                  if (success) {
+                    toast.success('Project type templates saved');
+                    // sync local state to normalized arrays
+                    setProjectTypeTemplates(projectTypeTemplatesObj);
+                  } else toast.error('Failed to save templates');
+                }}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Templates
+                </Button>
+              </div>
             </div>
           </TabsContent>
 
@@ -1191,288 +2189,68 @@ const Admin: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{editingId ? 'Edit Project' : 'Add New Project'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-            {/* Project Type Selector */}
+          <AdminProjectForm
+            formData={formData}
+            handleChange={handleChange}
+            handleSubmit={handleSubmit}
+            closeEditor={closeEditor}
+            setIsPreviewOpen={setIsPreviewOpen}
+            editingId={editingId}
+            setFormData={setFormData}
+            settings={settings}
+            stepsList={stepsList}
+            setStepsList={setStepsList}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Project Preview</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="aspect-video rounded-lg overflow-hidden">
+              {formData.image ? (
+                <img src={formData.image} alt={formData.title} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground">No image</div>
+              )}
+            </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Project Type *</label>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => setFormData(prev => ({ 
-                    ...prev, 
-                    projectType: 'ML',
-                    category: 'ML',
-                    subCategory: settings.projectSubCategories['ML']?.[0] || '',
-                  }))}
-                  className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
-                    formData.projectType === 'ML'
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
-                  }`}
-                >
-                  🤖 ML Project
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFormData(prev => ({ 
-                    ...prev, 
-                    projectType: 'Data Analysis',
-                    category: 'Data Analysis',
-                    subCategory: '',
-                  }))}
-                  className={`flex-1 px-4 py-3 rounded-lg border text-sm font-medium transition-all ${
-                    formData.projectType === 'Data Analysis'
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/50'
-                  }`}
-                >
-                  📊 Data Analysis
-                </button>
-              </div>
+              <h3 className="text-xl font-bold">{formData.title}</h3>
+              <p className="text-muted-foreground">{formData.category} • {formData.subCategory}</p>
             </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Title *</label>
-                <Input
-                  name="title"
-                  value={formData.title}
-                  onChange={handleChange}
-                  placeholder="Project title"
-                  required
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {formData.projectType === 'ML' ? 'Sub-Category *' : 'Category *'}
-                </label>
-                <select
-                  name={formData.projectType === 'ML' ? 'subCategory' : 'category'}
-                  value={formData.projectType === 'ML' ? formData.subCategory : formData.category}
-                  onChange={(e) => {
-                    if (formData.projectType === 'ML') {
-                      setFormData(prev => ({ ...prev, subCategory: e.target.value }));
-                    } else {
-                      setFormData(prev => ({ ...prev, category: e.target.value }));
-                    }
-                  }}
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                  required
-                >
-                  <option value="">-- Select {formData.projectType === 'ML' ? 'Sub-Category' : 'Category'} --</option>
-                  {formData.projectType === 'ML' ? (
-                    // Show ML sub-categories
-                    settings.projectSubCategories['ML']?.map(sub => (
-                      <option key={sub} value={sub}>{sub}</option>
-                    ))
-                  ) : (
-                    // Show Data Analysis sub-categories
-                    settings.projectSubCategories['Data Analysis']?.map(sub => (
-                      <option key={sub} value={sub}>{sub}</option>
-                    ))
-                  )}
-                </select>
-              </div>
+            <div>
+              <p className="text-sm text-muted-foreground">{formData.description}</p>
             </div>
-
-            {/* ML Sub-Category and Embed Link - only for ML projects */}
-            {formData.projectType === 'ML' && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Category *</label>
-                  <select
-                    name="category"
-                    value={formData.category}
-                    onChange={handleChange}
-                    className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                    required
-                  >
-                    <option value="ML">ML</option>
-                  </select>
-                  <p className="text-xs text-muted-foreground mt-1">ML projects are always categorized as "ML"</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Embed Link (Streamlit, Gradio, etc.)</label>
-                  <Input
-                    name="embedLink"
-                    value={formData.embedLink}
-                    onChange={handleChange}
-                    placeholder="https://osama-abd-el-mohsen-diabetes-risk-predictor-ml.streamlit.app/"
-                  />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    ✅ Paste your Streamlit, Gradio, or HuggingFace Spaces URL to embed the live model demo
-                  </p>
-                </div>
-              </>
-            )}
-
-            {/* Model Demo URL - legacy field for backward compatibility */}
-            {formData.projectType === 'ML' && (
+            {formData.steps && formData.steps.split('\n').length > 0 && (
               <div>
-                <label className="block text-sm font-medium mb-2">Model Demo URL (legacy, use Embed Link above)</label>
-                <Input
-                  name="modelDemoUrl"
-                  value={formData.modelDemoUrl}
-                  onChange={handleChange}
-                  placeholder="https://huggingface.co/spaces/..."
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  (Deprecated - use Embed Link instead)
-                </p>
+                <h4 className="font-semibold mb-2">Steps</h4>
+                <div className="space-y-3">
+                  {formData.steps.split('\n').map((line, i) => {
+                    const [preview, img] = line.split('|');
+                    return (
+                      <div key={i} className="flex items-center gap-3">
+                        {img ? (
+                          <img src={img.trim()} alt={preview} className="w-20 h-12 object-cover rounded" />
+                        ) : (
+                          <div className="w-20 h-12 bg-muted rounded" />
+                        )}
+                        <div>
+                          <div className="font-medium">{preview?.trim()}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Description *</label>
-              <Textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                placeholder="Project description"
-                rows={3}
-                required
-              />
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={() => setIsPreviewOpen(false)}>Close</Button>
             </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Image URL *</label>
-              <Input
-                name="image"
-                value={formData.image}
-                onChange={handleChange}
-                placeholder="https://example.com/image.jpg"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Technologies (comma-separated) *</label>
-              <Input
-                name="technologies"
-                value={formData.technologies}
-                onChange={handleChange}
-                placeholder="Python, SQL, Tableau"
-                required
-              />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Live/Report Link (optional)</label>
-                <Input
-                  name="link"
-                  value={formData.link}
-                  onChange={handleChange}
-                  placeholder="https://example.com"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">GitHub (optional)</label>
-                <Input
-                  name="github"
-                  value={formData.github}
-                  onChange={handleChange}
-                  placeholder="https://github.com/..."
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Markdown Content (optional)</label>
-              <Textarea
-                name="markdownContent"
-                value={formData.markdownContent}
-                onChange={handleChange}
-                placeholder="## Overview&#10;Write your project details in markdown format..."
-                rows={6}
-                className="font-mono text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Embeds (optional). Supports Power BI <span className="font-mono">&lt;iframe&gt;</span> and Tableau embeds. Separate multiple embeds with <span className="font-mono">---</span> on a new line.
-              </label>
-              <Textarea
-                name="embeds"
-                value={formData.embeds}
-                onChange={handleChange}
-                placeholder={`Power BI example:\n[x] <iframe title="Sales Analysis" src="https://app.powerbi.com/view?r=..." width="600" height="373.5" frameborder="0" allowFullScreen="true"></iframe>\n---\nTableau example:\n[x] <div class='tableauPlaceholder'>...</div><script>...</script>\n---\nOr simple format:\n[x] Dashboard Name|https://example.com/embed\n[ ] Disabled Dashboard|https://example.com/embed`}
-                rows={8}
-                className="font-mono text-sm"
-              />
-              <p className="text-xs text-muted-foreground mt-1">Use [x] to enable or [ ] to disable embeds. Paste full iframe/Tableau code. Separate multiple embeds with --- on its own line.</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Gallery Images (one URL per line, optional)
-              </label>
-              <Textarea
-                name="gallery"
-                value={formData.gallery}
-                onChange={handleChange}
-                placeholder="https://example.com/screenshot1.jpg&#10;https://example.com/screenshot2.jpg"
-                rows={3}
-                className="font-mono text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Section Order</label>
-              <p className="text-xs text-muted-foreground mb-3">Drag or use arrows to reorder how sections appear on the project page</p>
-              <div className="space-y-2">
-                {formData.sectionOrder.map((section, index) => (
-                  <div key={section} className="flex items-center gap-2 p-3 rounded-lg bg-secondary/50 border border-border">
-                    <GripVertical className="h-4 w-4 text-muted-foreground" />
-                    <span className="flex-1 capitalize font-medium">{section}</span>
-                    <div className="flex gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === 0}
-                        onClick={() => {
-                          const newOrder = [...formData.sectionOrder];
-                          [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
-                          setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
-                        }}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === formData.sectionOrder.length - 1}
-                        onClick={() => {
-                          const newOrder = [...formData.sectionOrder];
-                          [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
-                          setFormData(prev => ({ ...prev, sectionOrder: newOrder }));
-                        }}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4">
-              <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} className="flex-1">
-                <X className="mr-2 h-4 w-4" />
-                Cancel
-              </Button>
-              <Button type="submit" className="flex-1">
-                <Save className="mr-2 h-4 w-4" />
-                {editingId ? 'Update' : 'Create'}
-              </Button>
-            </div>
-          </form>
+          </div>
         </DialogContent>
       </Dialog>
 

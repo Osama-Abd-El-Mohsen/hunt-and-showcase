@@ -9,8 +9,16 @@ export interface ProjectEmbed {
   enabled?: boolean; // Toggle to show/hide embed
 }
 
-export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery';
-export type ProjectType = 'ML' | 'Data Analysis';
+export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery' | 'steps';
+export type ProjectType = 'ML' | 'Data Analysis' | 'MEP';
+
+export interface ProjectStep {
+  // Optional short title for the step
+  title?: string;
+  // Optional longer description
+  description?: string;
+  image: string;
+}
 
 export interface Project {
   id: string;
@@ -23,6 +31,7 @@ export interface Project {
   category: string;
   subCategory?: string;
   projectType: ProjectType;
+  steps?: ProjectStep[];
   modelDemoUrl?: string;
   markdownContent?: string;
   embeds?: ProjectEmbed[];
@@ -59,6 +68,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     markdownContent: row.markdown_content as string | undefined,
     embeds: row.embeds as ProjectEmbed[] | undefined,
     gallery: (row.gallery as string[]) ?? [],
+    steps: (row.steps as ProjectStep[]) ?? [],
     sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
     displayOrder: (row.display_order as number) ?? 0,
   };
@@ -78,6 +88,7 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     model_demo_url: project.modelDemoUrl ?? null,
     markdown_content: project.markdownContent ?? null,
     embeds: project.embeds ?? [],
+    steps: project.steps ?? [],
     gallery: project.gallery ?? [],
     section_order: project.sectionOrder ?? ['hero', 'markdown', 'embeds', 'gallery'],
     display_order: project.displayOrder ?? 0,
@@ -91,7 +102,14 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Fetch projects from Supabase
   const fetchProjects = useCallback(async () => {
     if (isSupabaseStub) {
-      setProjects([]);
+      try {
+        const raw = localStorage.getItem('local_projects');
+        const parsed: Project[] = raw ? JSON.parse(raw) : [];
+        setProjects(parsed);
+      } catch (err) {
+        console.warn('Failed to load local projects from storage', err);
+        setProjects([]);
+      }
       setLoading(false);
       return;
     }
@@ -150,18 +168,35 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const addProject = async (project: Omit<Project, 'id'>) => {
     if (isSupabaseStub) {
-      console.warn('Supabase stub active: addProject is a no-op');
+      // Local stub behavior: persist to localStorage so dev-added projects survive reloads
+      const id = `local-${Date.now()}`;
+      const newProject: Project = { id, ...project } as Project;
+      setProjects(prev => {
+        const next = [...prev, { ...newProject, displayOrder: prev.length }];
+        try { localStorage.setItem('local_projects', JSON.stringify(next)); } catch (e) { /* ignore */ }
+        return next;
+      });
       return;
     }
-    const { error } = await supabase.from('projects').insert([projectToRow(project)]);
+    // Ensure new project gets a display_order at the end of the list
+    const row = projectToRow({ ...project, displayOrder: projects.length });
+    const { data, error } = await supabase.from('projects').insert([row]).select();
     if (error) {
       console.error('Error adding project:', error);
+      throw error;
     }
+    // Refresh local cache after insert
+    await fetchProjects();
   };
 
   const updateProject = async (id: string, updates: Partial<Project>) => {
     if (isSupabaseStub) {
-      console.warn('Supabase stub active: updateProject is a no-op');
+      // Local stub: apply update to in-memory state and persist
+      setProjects(prev => {
+        const next = prev.map(p => p.id === id ? { ...p, ...updates } : p);
+        try { localStorage.setItem('local_projects', JSON.stringify(next)); } catch (e) { /* ignore */ }
+        return next;
+      });
       return;
     }
     // Convert partial Project to partial row
@@ -178,6 +213,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.modelDemoUrl !== undefined) row.model_demo_url = updates.modelDemoUrl ?? null;
     if (updates.markdownContent !== undefined) row.markdown_content = updates.markdownContent ?? null;
     if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
+    if (updates.steps !== undefined) row.steps = updates.steps ?? [];
     if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];
     if (updates.sectionOrder !== undefined) row.section_order = updates.sectionOrder;
     if (updates.displayOrder !== undefined) row.display_order = updates.displayOrder;
@@ -185,18 +221,28 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const { error } = await supabase.from('projects').update(row).eq('id', id);
     if (error) {
       console.error('Error updating project:', error);
+      throw error;
     }
+    // Refresh local cache after update
+    await fetchProjects();
   };
 
   const deleteProject = async (id: string) => {
     if (isSupabaseStub) {
-      console.warn('Supabase stub active: deleteProject is a no-op');
+      setProjects(prev => {
+        const next = prev.filter(p => p.id !== id);
+        try { localStorage.setItem('local_projects', JSON.stringify(next)); } catch (e) { /* ignore */ }
+        return next;
+      });
       return;
     }
+
     const { error } = await supabase.from('projects').delete().eq('id', id);
     if (error) {
       console.error('Error deleting project:', error);
     }
+    // Refresh local cache after delete
+    await fetchProjects();
   };
 
   const getProject = (id: string) => {

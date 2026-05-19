@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
@@ -24,6 +24,14 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose }) => {
   const { checkPassword, resetSequence } = useSecretAccess();
   const { settings } = useSiteSettings();
   const navigate = useNavigate();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      // wait a tick for the dialog/content to mount in the portal
+      setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +46,6 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose }) => {
       setPassword('');
     }
   };
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
@@ -50,13 +57,14 @@ const PasswordModal: React.FC<PasswordModalProps> = ({ isOpen, onClose }) => {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="relative">
+            {/* Focus the native input when dialog opens to avoid focus-stealing issues */}
             <Input
+              ref={inputRef}
               type={showPassword ? 'text' : 'password'}
               placeholder="Enter password..."
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="pr-10"
-              autoFocus
             />
             <button
               type="button"

@@ -55,6 +55,7 @@ export interface SiteSettings {
   adminPassword: string;
   projectCategories: string[];
   projectSubCategories: Record<string, string[]>;
+  projectTypeTemplates?: Record<string, string[]>;
   contactInfo: ContactInfo;
   aboutContent: AboutContent;
   homeContent: HomeContent;
@@ -105,10 +106,16 @@ const defaultSettings: SiteSettings = {
   logoUrl: '',
   resumeUrl: '',
   adminPassword: '!IamThuHunter!',
-  projectCategories: ['ML', 'Data Analysis'],
+  projectCategories: ['ML', 'Data Analysis', 'MEP'],
   projectSubCategories: {
     'ML': ['Classification', 'Regression', 'NLP', 'Computer Vision', 'Time Series', 'Clustering'],
     'Data Analysis': ['Data Visualization', 'Business Intelligence', 'Data Engineering', 'Statistical Analysis', 'Exploratory Analysis'],
+    'MEP': ['HVAC', 'FireFighthing', 'Plumbing'],
+  },
+  projectTypeTemplates: {
+    'ML': ['title', 'description', 'image', 'embedLink', 'markdownContent'],
+    'Data Analysis': ['title', 'description', 'image', 'gallery'],
+    'MEP': ['title', 'description', 'image', 'steps'],
   },
   contactInfo: {
     email: 'osama@example.com',
@@ -187,7 +194,11 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     resumeUrl: (row.resume_url as string) || '',
     adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
     projectCategories: (row.project_categories as string[]) || defaultSettings.projectCategories,
-    projectSubCategories: (row.project_sub_categories as Record<string, string[]>) || defaultSettings.projectSubCategories,
+    // Merge DB-provided subcategories with defaults to ensure new types like MEP are present
+    projectSubCategories: {
+      ...defaultSettings.projectSubCategories,
+      ...(row.project_sub_categories as Record<string, string[]>)
+    },
     contactInfo: {
       email: (row.contact_email as string) || defaultSettings.contactInfo.email,
       phone: (row.contact_phone as string) || defaultSettings.contactInfo.phone,
@@ -215,6 +226,7 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     footerTagline: (row.footer_tagline as string) || '',
     homeWidgetOrder: (row.home_widget_order as string[]) || defaultSettings.homeWidgetOrder,
     widgetTitles: (row.widget_titles as WidgetTitles) || defaultSettings.widgetTitles,
+    projectTypeTemplates: (row.project_type_templates as Record<string, string[]>) || defaultSettings.projectTypeTemplates,
   };
 }
 
@@ -226,6 +238,7 @@ function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {
   if (s.adminPassword !== undefined) row.admin_password = s.adminPassword;
   if (s.projectCategories !== undefined) row.project_categories = s.projectCategories;
   if (s.projectSubCategories !== undefined) row.project_sub_categories = s.projectSubCategories;
+  if (s.projectTypeTemplates !== undefined) row.project_type_templates = s.projectTypeTemplates;
   if (s.skills !== undefined) row.skills = s.skills;
   if (s.certifications !== undefined) row.certifications = s.certifications;
   if (s.footerTagline !== undefined) row.footer_tagline = s.footerTagline;

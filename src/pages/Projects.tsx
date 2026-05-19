@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useProjects, ProjectType } from '@/contexts/ProjectsContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import ProjectCard from '@/components/ProjectCard';
@@ -6,11 +6,19 @@ import ProjectCard from '@/components/ProjectCard';
 const Projects: React.FC = () => {
   const { projects } = useProjects();
   const { settings } = useSiteSettings();
-  const [activeType, setActiveType] = useState<ProjectType>('ML');
+  const [activeType, setActiveType] = useState<ProjectType>('MEP');
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const typeProjects = projects.filter(p => p.projectType === activeType);
+
+  // Ensure ML is the default view when available; otherwise use the first configured category
+  useEffect(() => {
+    const cats = settings.projectCategories || [];
+    if (cats.includes('MEP')) setActiveType('MEP');
+    else if (cats.length > 0) setActiveType(cats[0] as ProjectType);
+    else setActiveType('MEP');
+  }, [settings.projectCategories]);
   
   // For ML projects: show available sub-categories
   const availableSubCategories = activeType === 'ML' 
@@ -22,20 +30,36 @@ const Projects: React.FC = () => {
     ? settings.projectSubCategories['Data Analysis'] || []
     : [];
 
+  // For MEP: show available categories/sub-categories
+  const availableMEPCategories = activeType === 'MEP'
+    ? settings.projectSubCategories['MEP'] || []
+    : [];
+
   // Filter projects based on type and category/sub-category
-  const filteredProjects = activeType === 'ML'
-    ? typeProjects.filter(p => {
-        if (activeSubCategory) {
-          return p.subCategory === activeSubCategory;
-        }
-        return true;
-      })
-    : typeProjects.filter(p => {
-        if (activeCategory) {
-          return p.category === activeCategory;
-        }
+  const filteredProjects = (() => {
+    if (activeType === 'ML') {
+      return typeProjects.filter(p => {
+        if (activeSubCategory) return p.subCategory === activeSubCategory;
         return true;
       });
+    }
+
+    if (activeType === 'Data Analysis') {
+      return typeProjects.filter(p => {
+        if (activeCategory) return p.category === activeCategory;
+        return true;
+      });
+    }
+
+    if (activeType === 'MEP') {
+      return typeProjects.filter(p => {
+        if (activeCategory) return p.category === activeCategory;
+        return true;
+      });
+    }
+
+    return typeProjects;
+  })();
 
   return (
     <div className="min-h-screen pt-20">
@@ -85,6 +109,20 @@ const Projects: React.FC = () => {
             >
               📊 Data Analysis
             </button>
+            <button
+              onClick={() => { 
+                setActiveType('MEP'); 
+                setActiveSubCategory(null);
+                setActiveCategory(null);
+              }}
+              className={`px-6 py-3 rounded-xl text-sm font-semibold transition-all ${
+                activeType === 'MEP'
+                  ? 'bg-primary text-primary-foreground shadow-lg'
+                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+              }`}
+            >
+              🧭 MEP Projects
+            </button>
           </div>
 
           {/* ML Sub-Category Filter */}
@@ -130,6 +168,35 @@ const Projects: React.FC = () => {
                 ✨ All Categories
               </button>
               {availableCategories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    activeCategory === cat
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* MEP Category Filter */}
+          {activeType === 'MEP' && (
+            <div className="flex flex-wrap justify-center gap-3 mb-12">
+              <button
+                onClick={() => setActiveCategory(null)}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                  activeCategory === null
+                    ? 'bg-primary text-primary-foreground shadow-md'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                }`}
+              >
+                ✨ All Categories
+              </button>
+              {availableMEPCategories.map(cat => (
                 <button
                   key={cat}
                   onClick={() => setActiveCategory(cat)}

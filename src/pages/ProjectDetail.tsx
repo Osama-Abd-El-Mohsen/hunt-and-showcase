@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, Github, ExternalLink, FileText } from 'lucide-react';
 import { useProjects, ProjectSectionType } from '@/contexts/ProjectsContext';
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
@@ -229,6 +230,54 @@ const ProjectDetail: React.FC = () => {
     );
   };
 
+  const renderStepsSection = () => {
+    if (!project.steps || project.steps.length === 0) return null;
+    const containsArabic = (s?: string) => {
+      if (!s) return false;
+      return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s);
+    };
+
+    const isRTL = project.steps.some(step => containsArabic(step.title) || containsArabic(step.description));
+
+    const linePositionClass = isRTL ? 'right-6' : 'left-6';
+    const dotOffsetClass = isRTL ? 'right-0' : 'left-0';
+    const paddingSideClass = isRTL ? 'pr-16' : 'pl-16';
+    const textAlignClass = isRTL ? 'text-right' : 'text-left';
+
+    return (
+      <section key="steps" className="mb-12">
+        <h2 className="text-2xl font-bold mb-6">Method Execution Plan</h2>
+        <div className="card-elevated p-6">
+          <div className="relative">
+            <div className={`absolute ${linePositionClass} top-0 bottom-0 w-0.5 bg-border`} />
+            <div className="space-y-12">
+              {project.steps.map((step, idx) => (
+                <div key={idx} className={`relative ${paddingSideClass}`} dir={isRTL ? 'rtl' : 'ltr'}>
+                  <div className={`absolute ${dotOffsetClass} top-2 w-12 flex items-start justify-center`}>
+                    <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary text-primary-foreground font-semibold">{idx + 1}</div>
+                  </div>
+
+                  <div className="w-full">
+                    {step.image ? (
+                      <div className="mb-4">
+                        <img src={step.image} alt={step.title || step.description || `Step ${idx + 1}`} className="w-full rounded-md shadow-sm object-cover" style={{ maxHeight: '60vh', width: '100%' }} />
+                      </div>
+                    ) : null}
+
+                    <div className={textAlignClass}>
+                      {step.title ? <h3 className="text-lg font-semibold mb-2">{step.title}</h3> : null}
+                      {step.description ? <p className="text-muted-foreground leading-relaxed">{step.description}</p> : null}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  };
+
   const renderModelDemoSection = () => {
     if (!project.modelDemoUrl) return null;
     return (
@@ -271,6 +320,8 @@ const ProjectDetail: React.FC = () => {
         return renderEmbedsSection();
       case 'gallery':
         return renderGallerySection();
+      case 'steps':
+        return renderStepsSection();
       default:
         return null;
     }

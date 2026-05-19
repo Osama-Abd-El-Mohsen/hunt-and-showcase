@@ -93,7 +93,7 @@ const ProjectDetail: React.FC = () => {
       <div className="flex flex-col justify-center">
         <div className="flex gap-2 mb-4 flex-wrap">
           <Badge variant="secondary">
-            {project.projectType === 'ML' ? '🤖 ML' : '📊 Data Analysis'}
+            {project.projectType === 'ML' ? '🤖 ML' : project.projectType === 'Data Analysis' ? '📊 Data Analysis' : '🧭 MEP'}
           </Badge>
           {project.projectType === 'ML' && project.subCategory && (
             <Badge variant="outline">{project.subCategory}</Badge>
