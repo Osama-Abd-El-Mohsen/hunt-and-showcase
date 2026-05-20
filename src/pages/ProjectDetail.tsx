@@ -1,21 +1,95 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { ArrowLeft, Github, ExternalLink, FileText, Share2, Linkedin, Twitter, Mail, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink, FileText, Linkedin, Twitter, Mail, Copy, Check, X } from 'lucide-react';
 import { useProjects, ProjectSectionType } from '@/contexts/ProjectsContext';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
-import BeforeAfterComparison from '@/components/BeforeAfterComparison';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { projects } = useProjects();
+  const { projects, loading } = useProjects();
   const [copied, setCopied] = useState(false);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomPan, setZoomPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const [panOrigin, setPanOrigin] = useState({ x: 0, y: 0 });
 
   const project = projects.find(p => p.id === id);
+  const hasSteps = !!project?.steps?.length;
+  const showFloatingStepsNav = project?.projectType === 'MEP' && hasSteps;
+
+  useEffect(() => {
+    if (!project || !showFloatingStepsNav || !project.steps?.length) return;
+
+    const observers: IntersectionObserver[] = [];
+
+    project.steps.forEach((_, idx) => {
+      const el = document.getElementById(`step-${idx + 1}`);
+      if (!el) return;
+
+      const observer = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              setActiveStepIndex(idx);
+            }
+          });
+        },
+        { threshold: 0.5 }
+      );
+
+      observer.observe(el);
+      observers.push(observer);
+    });
+
+    return () => {
+      observers.forEach(observer => observer.disconnect());
+    };
+  }, [project, showFloatingStepsNav]);
+
+  useEffect(() => {
+    if (!isPanning) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      setZoomPan({
+        x: panOrigin.x + (e.clientX - panStart.x),
+        y: panOrigin.y + (e.clientY - panStart.y),
+      });
+    };
+
+    const handlePointerUp = () => {
+      setIsPanning(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isPanning, panOrigin, panStart]);
+
+  useEffect(() => {
+    if (zoomScale <= 1) {
+      setZoomPan({ x: 0, y: 0 });
+    }
+  }, [zoomScale]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-20 flex items-center justify-center">
+        <div className="text-center text-muted-foreground">Loading project...</div>
+      </div>
+    );
+  }
 
   if (!project) {
     return (
@@ -31,9 +105,8 @@ const ProjectDetail: React.FC = () => {
     );
   }
 
-  // Default section order - add 'model-demo' for ML projects
   const baseSectionOrder: ProjectSectionType[] = project.sectionOrder || ['hero', 'markdown', 'embeds', 'gallery'];
-  const sectionOrder: ProjectSectionType[] = baseSectionOrder;
+  const sectionOrder: ProjectSectionType[] = baseSectionOrder.filter(section => section !== 'beforeAfter');
 
   // Helper to get embed URL with proper formatting
   const getEmbedUrl = (url: string, type?: string): string => {
@@ -86,6 +159,9 @@ const ProjectDetail: React.FC = () => {
 
   const renderHeroSection = () => {
     const projectUrl = `${window.location.origin}/projects/${project.id}`;
+    const heroMedia = project.gallery && project.gallery.length > 0
+      ? [project.image, ...project.gallery.filter((img) => img !== project.image)]
+      : [project.image];
     
     const shareOnSocial = (platform: string) => {
       const title = encodeURIComponent(project.title);
@@ -111,12 +187,16 @@ const ProjectDetail: React.FC = () => {
 
     return (
       <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
-        <div className="relative aspect-video rounded-xl overflow-hidden card-elevated">
-          <img
-            src={project.image}
-            alt={project.title}
-            className="w-full h-full object-cover"
-          />
+        <div className="rounded-xl overflow-hidden card-elevated p-3 sm:p-4 bg-gradient-to-b from-background to-secondary/20">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Project Media</p>
+            {heroMedia.length > 1 && (
+              <Badge variant="outline" className="text-[10px] px-2 py-0.5">
+                {heroMedia.length} Images
+              </Badge>
+            )}
+          </div>
+          <GallerySlideshow images={heroMedia} projectTitle={project.title} />
         </div>
         
         <div className="flex flex-col justify-center">
@@ -292,13 +372,7 @@ const ProjectDetail: React.FC = () => {
   };
 
   const renderGallerySection = () => {
-    if (!project.gallery || project.gallery.length === 0) return null;
-    return (
-      <section key="gallery" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Gallery</h2>
-        <GallerySlideshow images={project.gallery} projectTitle={project.title} />
-      </section>
-    );
+    return null;
   };
 
   const renderStepsSection = () => {
@@ -308,14 +382,20 @@ const ProjectDetail: React.FC = () => {
       return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s);
     };
 
-    const isRTL = project.steps.some(step => containsArabic(step.title) || containsArabic(step.description));
-
     return (
       <section key="steps" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">Project Steps</h2>
         <div className="space-y-6">
           {project.steps.map((step, idx) => (
-            <div key={idx} className="card-elevated overflow-hidden hover:shadow-lg transition-shadow duration-300" dir={isRTL ? 'rtl' : 'ltr'}>
+            (() => {
+              const stepIsRTL = containsArabic(step.title) || containsArabic(step.description);
+
+              return (
+            <div
+              key={idx}
+              id={`step-${idx + 1}`}
+              className="card-elevated overflow-hidden hover:shadow-lg transition-shadow duration-300"
+            >
               {/* Step Header */}
               <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/5 flex items-center gap-4">
                 <div className="flex-shrink-0">
@@ -323,7 +403,7 @@ const ProjectDetail: React.FC = () => {
                     {idx + 1}
                   </div>
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className={`flex-1 min-w-0 ${stepIsRTL ? 'text-right' : 'text-left'}`} dir={stepIsRTL ? 'rtl' : 'ltr'}>
                   {step.title && (
                     <h3 className="text-lg font-semibold truncate">{step.title}</h3>
                   )}
@@ -334,22 +414,45 @@ const ProjectDetail: React.FC = () => {
               </div>
 
               {/* Step Content */}
-              <div className="p-4 sm:p-6 space-y-4">
+              <div className="p-4 sm:p-6 md:grid md:grid-cols-2 md:gap-6 md:items-start">
                 {/* Image */}
                 {step.image ? (
-                  <div className="w-full rounded-lg overflow-hidden bg-muted">
+                  <div className={`w-full md:w-[70%] mx-auto rounded-lg overflow-hidden bg-muted group relative ${stepIsRTL ? 'md:order-1' : 'md:order-2'}`}>
                     <img 
                       src={step.image} 
                       alt={step.title || step.description || `Step ${idx + 1}`} 
-                      className="w-full h-auto object-cover" 
+                      className="w-full h-auto object-cover cursor-zoom-in" 
                       style={{ minHeight: '200px' }}
+                      onClick={() => {
+                        setZoomImage({ src: step.image, alt: step.title || step.description || `Step ${idx + 1}` });
+                        setZoomScale(1);
+                        setZoomPan({ x: 0, y: 0 });
+                      }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setZoomImage({ src: step.image, alt: step.title || step.description || `Step ${idx + 1}` });
+                        setZoomScale(1);
+                        setZoomPan({ x: 0, y: 0 });
+                      }}
+                      className="absolute right-3 bottom-3 rounded-md bg-black/60 text-white px-3 py-1 text-xs opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                    >
+                      Zoom
+                    </button>
+                    <p className="mt-2 mx-auto w-fit rounded-full bg-gradient-to-r from-amber-200/80 to-orange-200/80 text-amber-900 px-3 py-1 text-xs font-bold border border-amber-300 shadow-sm">
+                      🔍 Tap to zoom
+                    </p>
                   </div>
                 ) : null}
 
                 {/* Description */}
-                {step.description ? (
-                  <div className={`leading-relaxed text-muted-foreground ${!step.title ? 'mt-0' : 'mt-3'}`}>
+                {(step.title || step.description) ? (
+                  <div
+                    className={`leading-relaxed text-muted-foreground ${stepIsRTL ? 'md:order-2 md:text-right' : 'md:order-1 md:text-left'} ${!step.title ? 'mt-0' : 'mt-3 md:mt-0'}`}
+                    dir={stepIsRTL ? 'rtl' : 'ltr'}
+                  >
+                    {step.title ? <h3 className="text-lg font-semibold text-foreground mb-2">{step.title}</h3> : null}
                     <p>{step.description}</p>
                   </div>
                 ) : null}
@@ -366,23 +469,10 @@ const ProjectDetail: React.FC = () => {
                 </div>
               )}
             </div>
+              );
+            })()
           ))}
         </div>
-      </section>
-    );
-  };
-
-  const renderBeforeAfterSection = () => {
-    if (!project.beforeAfter) return null;
-    return (
-      <section key="beforeAfter" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Transformation</h2>
-        <BeforeAfterComparison
-          before={project.beforeAfter.before}
-          after={project.beforeAfter.after}
-          beforeLabel="Before"
-          afterLabel="After"
-        />
       </section>
     );
   };
@@ -431,8 +521,6 @@ const ProjectDetail: React.FC = () => {
         return renderGallerySection();
       case 'steps':
         return renderStepsSection();
-      case 'beforeAfter':
-        return renderBeforeAfterSection();
       default:
         return null;
     }
@@ -452,6 +540,58 @@ const ProjectDetail: React.FC = () => {
 
   return (
     <div className="min-h-screen pt-20 pb-12">
+      {showFloatingStepsNav && (
+        <aside className="fixed right-4 top-1/2 -translate-y-1/2 z-40 hidden xl:block pointer-events-none">
+          <div className="pointer-events-auto card-elevated rounded-xl px-3 py-3 max-h-[70vh] overflow-y-auto w-44">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Steps</p>
+            <div className="space-y-2">
+              {project.steps!.map((step, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    document.getElementById(`step-${idx + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className={`w-full text-left text-sm rounded-md px-2 py-1.5 border transition-colors ${
+                    activeStepIndex === idx
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-background border-border hover:bg-secondary'
+                  }`}
+                >
+                  <span className="font-semibold mr-2">{idx + 1}.</span>
+                  {step.title || `Step ${idx + 1}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {showFloatingStepsNav && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 xl:hidden w-[calc(100%-2rem)] max-w-md pointer-events-none">
+          <div className="pointer-events-auto card-elevated rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {project.steps!.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => {
+                    document.getElementById(`step-${idx + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className={`h-8 min-w-8 px-2 rounded-md text-xs font-semibold border ${
+                    activeStepIndex === idx
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-background border-border'
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="container mx-auto px-4 md:px-6">
         {/* Back Button */}
         <Button variant="ghost" onClick={() => navigate('/projects')} className="mb-6">
@@ -472,6 +612,49 @@ const ProjectDetail: React.FC = () => {
           {project.projectType === 'ML' && renderModelDemoSection()}
         </div>
       </div>
+
+      {zoomImage && (
+        <div className="fixed inset-0 z-50 bg-black/85 p-4 md:p-8" onClick={() => setZoomImage(null)}>
+          <div className="absolute top-4 left-4 right-4 flex items-center gap-3 z-10">
+            <div className="flex-1 rounded-md bg-black/45 px-3 py-2 flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+              <span className="text-xs text-white/80 whitespace-nowrap">Zoom</span>
+              <input
+                type="range"
+                min={50}
+                max={500}
+                step={5}
+                value={Math.round(zoomScale * 100)}
+                onChange={(e) => setZoomScale(Number(e.target.value) / 100)}
+                className="w-full accent-white"
+              />
+              <span className="text-xs text-white/80 w-12 text-right">{Math.round(zoomScale * 100)}%</span>
+            </div>
+            <Button type="button" variant="secondary" size="icon" onClick={() => setZoomImage(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="h-full w-full flex items-center justify-center overflow-auto" onClick={(e) => e.stopPropagation()}>
+            <div
+              className={`select-none ${zoomScale > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'}`}
+              onPointerDown={(e) => {
+                if (zoomScale <= 1) return;
+                setIsPanning(true);
+                setPanStart({ x: e.clientX, y: e.clientY });
+                setPanOrigin(zoomPan);
+              }}
+            >
+              <img
+                src={zoomImage.src}
+                alt={zoomImage.alt}
+                draggable={false}
+                className="max-w-[90vw] max-h-[85vh] object-contain transition-transform duration-75"
+                style={{ transform: `translate(${zoomPan.x}px, ${zoomPan.y}px) scale(${zoomScale})` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

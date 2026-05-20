@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 
 interface BeforeAfterComparisonProps {
   before: string;
@@ -15,61 +15,48 @@ const BeforeAfterComparison: React.FC<BeforeAfterComparisonProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [sliderPos, setSliderPos] = useState(50);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleMouseDown = () => {
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleTouchStart = () => {
-    document.addEventListener('touchmove', handleTouchMove);
-    document.addEventListener('touchend', handleTouchEnd);
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
+  const updateSliderFromClientX = useCallback((clientX: number) => {
     if (containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left;
+      const x = clientX - rect.left;
       const percentage = (x / rect.width) * 100;
       setSliderPos(Math.max(0, Math.min(100, percentage)));
     }
-  };
+  }, []);
 
-  const handleTouchMove = (e: TouchEvent) => {
-    if (containerRef.current && e.touches.length > 0) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = e.touches[0].clientX - rect.left;
-      const percentage = (x / rect.width) * 100;
-      setSliderPos(Math.max(0, Math.min(100, percentage)));
-    }
-  };
-
-  const handleMouseUp = () => {
-    document.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('mouseup', handleMouseUp);
-  };
-
-  const handleTouchEnd = () => {
-    document.removeEventListener('touchmove', handleTouchMove);
-    document.removeEventListener('touchend', handleTouchEnd);
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    updateSliderFromClientX(e.clientX);
+    setIsDragging(true);
   };
 
   useEffect(() => {
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleTouchEnd);
+    if (!isDragging) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      updateSliderFromClientX(e.clientX);
     };
-  }, []);
+
+    const handlePointerUp = () => {
+      setIsDragging(false);
+    };
+
+    document.addEventListener('pointermove', handlePointerMove);
+    document.addEventListener('pointerup', handlePointerUp);
+
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDragging, updateSliderFromClientX]);
 
   return (
     <div className="w-full card-elevated overflow-hidden">
       <div
         ref={containerRef}
-        className="relative w-full aspect-video overflow-hidden cursor-col-resize bg-muted"
-        onMouseDown={handleMouseDown}
-        onTouchStart={handleTouchStart}
+        className="relative w-full aspect-video overflow-hidden cursor-col-resize bg-muted touch-none"
+        onPointerDown={handlePointerDown}
       >
         {/* After Image (background) */}
         <img
@@ -81,15 +68,14 @@ const BeforeAfterComparison: React.FC<BeforeAfterComparisonProps> = ({
 
         {/* Before Image (foreground) */}
         <div
-          className="absolute inset-0 h-full overflow-hidden transition-all"
-          style={{ width: `${sliderPos}%` }}
+          className="absolute inset-0 h-full w-full overflow-hidden"
+          style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
         >
           <img
             src={before}
             alt={beforeLabel}
             className="h-full w-full object-cover"
             draggable={false}
-            style={{ width: containerRef.current ? `${(100 / sliderPos) * 100}%` : '100%' }}
           />
         </div>
 

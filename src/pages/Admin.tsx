@@ -323,31 +323,6 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
         </div>
       )}
 
-      {/* Before/After Comparison */}
-      <div className="pt-2 border-t border-border/30 mt-4">
-        <h4 className="font-semibold text-sm mb-4">Before/After Comparison (Optional)</h4>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Before Image URL</label>
-            <Input
-              name="beforeAfterBefore"
-              value={formData.beforeAfterBefore}
-              onChange={handleChange}
-              placeholder="https://example.com/before.jpg"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">After Image URL</label>
-            <Input
-              name="beforeAfterAfter"
-              value={formData.beforeAfterAfter}
-              onChange={handleChange}
-              placeholder="https://example.com/after.jpg"
-            />
-          </div>
-        </div>
-      </div>
-
       {allowed.includes('steps') && (
         <div>
           <label className="block text-sm font-medium mb-2">Project Steps</label>
@@ -360,6 +335,7 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
                     <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold">{idx + 1}</div>
                     <div className="flex flex-col gap-1">
                       <Button
+                        type="button"
                         size="sm"
                         variant="ghost"
                         onClick={() => {
@@ -372,6 +348,7 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
                         <ArrowUp className="h-4 w-4" />
                       </Button>
                       <Button
+                        type="button"
                         size="sm"
                         variant="ghost"
                         onClick={() => {
@@ -418,7 +395,7 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
                       className="mb-2"
                     />
                     <div className="flex justify-end">
-                      <Button variant="ghost" size="sm" onClick={() => setStepsList(stepsList.filter((_, i) => i !== idx))}>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setStepsList(stepsList.filter((_, i) => i !== idx))}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -428,7 +405,7 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
             ))}
           </div>
           <div className="pt-3">
-            <Button onClick={() => setStepsList([...stepsList, { title: '', description: '', image: '' }])}>
+            <Button type="button" onClick={() => setStepsList([...stepsList, { title: '', description: '', image: '' }])}>
               <Plus className="mr-2 h-4 w-4" />
               Add Step
             </Button>
@@ -801,7 +778,6 @@ const Admin: React.FC = () => {
     if (allowed.includes('markdownContent')) projectData.markdownContent = formData.markdownContent || undefined;
     if (allowed.includes('embeds')) projectData.embeds = embeds;
     if (allowed.includes('gallery') && gallery.length > 0) projectData.gallery = gallery;
-    if (formData.beforeAfterBefore && formData.beforeAfterAfter) projectData.beforeAfter = { before: formData.beforeAfterBefore, after: formData.beforeAfterAfter };
     if (allowed.includes('steps') && steps.length > 0) projectData.steps = steps;
 
     if (editingId) {

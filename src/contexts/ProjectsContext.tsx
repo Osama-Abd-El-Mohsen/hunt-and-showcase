@@ -70,6 +70,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     embeds: row.embeds as ProjectEmbed[] | undefined,
     gallery: (row.gallery as string[]) ?? [],
     steps: (row.steps as ProjectStep[]) ?? [],
+    beforeAfter: row.before_after as { before: string; after: string } | undefined,
     sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
     displayOrder: (row.display_order as number) ?? 0,
   };
@@ -91,6 +92,7 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     embeds: project.embeds ?? [],
     steps: project.steps ?? [],
     gallery: project.gallery ?? [],
+    before_after: project.beforeAfter ?? null,
     section_order: project.sectionOrder ?? ['hero', 'markdown', 'embeds', 'gallery'],
     display_order: project.displayOrder ?? 0,
   };
@@ -216,6 +218,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
     if (updates.steps !== undefined) row.steps = updates.steps ?? [];
     if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];
+    if (updates.beforeAfter !== undefined) row.before_after = updates.beforeAfter ?? null;
     if (updates.sectionOrder !== undefined) row.section_order = updates.sectionOrder;
     if (updates.displayOrder !== undefined) row.display_order = updates.displayOrder;
 
