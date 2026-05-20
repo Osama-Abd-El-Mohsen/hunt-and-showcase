@@ -9,7 +9,7 @@ export interface ProjectEmbed {
   enabled?: boolean; // Toggle to show/hide embed
 }
 
-export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery' | 'steps';
+export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery' | 'steps' | 'beforeAfter';
 export type ProjectType = 'ML' | 'Data Analysis' | 'MEP';
 
 export interface ProjectStep {
@@ -36,6 +36,7 @@ export interface Project {
   markdownContent?: string;
   embeds?: ProjectEmbed[];
   gallery?: string[];
+  beforeAfter?: { before: string; after: string };
   sectionOrder?: ProjectSectionType[];
   displayOrder?: number;
 }

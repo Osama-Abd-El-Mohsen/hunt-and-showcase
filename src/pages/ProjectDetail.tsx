@@ -1,17 +1,19 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { ArrowLeft, Github, ExternalLink, FileText } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink, FileText, Share2, Linkedin, Twitter, Mail, Copy, Check } from 'lucide-react';
 import { useProjects, ProjectSectionType } from '@/contexts/ProjectsContext';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
+import BeforeAfterComparison from '@/components/BeforeAfterComparison';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { projects } = useProjects();
+  const [copied, setCopied] = useState(false);
 
   const project = projects.find(p => p.id === id);
 
@@ -82,57 +84,126 @@ const ProjectDetail: React.FC = () => {
     return <div ref={containerRef} className="w-full" style={{ minHeight: '600px' }} />;
   };
 
-  const renderHeroSection = () => (
-    <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
-      <div className="relative aspect-video rounded-xl overflow-hidden card-elevated">
-        <img
-          src={project.image}
-          alt={project.title}
-          className="w-full h-full object-cover"
-        />
-      </div>
-      
-      <div className="flex flex-col justify-center">
-        <Badge variant="secondary" className="w-fit mb-4">
-          {project.category}
-        </Badge>
-        <h1 className="text-3xl md:text-4xl font-bold mb-4">{project.title}</h1>
-        <p className="text-muted-foreground mb-6">{project.description}</p>
-        
-        {/* Technologies */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {project.technologies.map(tech => (
-            <span
-              key={tech}
-              className="px-3 py-1 text-sm rounded-full bg-primary/10 text-primary font-mono"
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
+  const renderHeroSection = () => {
+    const projectUrl = `${window.location.origin}/projects/${project.id}`;
+    
+    const shareOnSocial = (platform: string) => {
+      const title = encodeURIComponent(project.title);
+      const description = encodeURIComponent(project.description);
+      const url = encodeURIComponent(projectUrl);
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap gap-3">
-          {project.github && (
-            <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
-              <a href={project.github} target="_blank" rel="noopener noreferrer">
-                <Github className="mr-2 h-4 w-4" />
-                Code
-              </a>
-            </Button>
-          )}
-          {project.link && (
-            <Button className="glow-effect" asChild>
-              <a href={project.link} target="_blank" rel="noopener noreferrer">
-                <FileText className="mr-2 h-4 w-4" />
-                View Report
-              </a>
-            </Button>
-          )}
+      const shareLinks: { [key: string]: string } = {
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+        twitter: `https://twitter.com/intent/tweet?text=${title}&url=${url}`,
+        email: `mailto:?subject=${title}&body=${description}%0A%0A${url}`,
+      };
+
+      if (shareLinks[platform]) {
+        window.open(shareLinks[platform], '_blank', 'width=500,height=500');
+      }
+    };
+
+    const copyLink = () => {
+      navigator.clipboard.writeText(projectUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    };
+
+    return (
+      <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
+        <div className="relative aspect-video rounded-xl overflow-hidden card-elevated">
+          <img
+            src={project.image}
+            alt={project.title}
+            className="w-full h-full object-cover"
+          />
+        </div>
+        
+        <div className="flex flex-col justify-center">
+          <Badge variant="secondary" className="w-fit mb-4">
+            {project.category}
+          </Badge>
+          <h1 className="text-3xl md:text-4xl font-bold mb-4">{project.title}</h1>
+          <p className="text-muted-foreground mb-6">{project.description}</p>
+          
+          {/* Enhanced Skills Tags */}
+          <div className="mb-6">
+            <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Tech Stack</p>
+            <div className="flex flex-wrap gap-2">
+              {project.technologies.map(tech => (
+                <Badge key={tech} variant="outline" className="px-3 py-1 text-xs border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 transition-colors">
+                  {tech}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap gap-3 mb-6">
+            {project.github && (
+              <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
+                <a href={project.github} target="_blank" rel="noopener noreferrer">
+                  <Github className="mr-2 h-4 w-4" />
+                  Code
+                </a>
+              </Button>
+            )}
+            {project.link && (
+              <Button className="glow-effect" asChild>
+                <a href={project.link} target="_blank" rel="noopener noreferrer">
+                  <FileText className="mr-2 h-4 w-4" />
+                  View Report
+                </a>
+              </Button>
+            )}
+          </div>
+
+          {/* Social Share Buttons */}
+          <div className="pt-4 border-t border-border/30">
+            <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Share Project</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => shareOnSocial('linkedin')}
+                className="gap-2 border-primary/20 hover:bg-primary/10"
+              >
+                <Linkedin className="h-4 w-4" />
+                LinkedIn
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => shareOnSocial('twitter')}
+                className="gap-2 border-primary/20 hover:bg-primary/10"
+              >
+                <Twitter className="h-4 w-4" />
+                Twitter
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => shareOnSocial('email')}
+                className="gap-2 border-primary/20 hover:bg-primary/10"
+              >
+                <Mail className="h-4 w-4" />
+                Email
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={copyLink}
+                className="gap-2 border-primary/20 hover:bg-primary/10"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {copied ? 'Copied!' : 'Copy Link'}
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderMarkdownSection = () => {
     if (!project.markdownContent) return null;
@@ -239,41 +310,79 @@ const ProjectDetail: React.FC = () => {
 
     const isRTL = project.steps.some(step => containsArabic(step.title) || containsArabic(step.description));
 
-    const linePositionClass = isRTL ? 'right-6' : 'left-6';
-    const dotOffsetClass = isRTL ? 'right-0' : 'left-0';
-    const paddingSideClass = isRTL ? 'pr-16' : 'pl-16';
-    const textAlignClass = isRTL ? 'text-right' : 'text-left';
-
     return (
       <section key="steps" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Method Execution Plan</h2>
-        <div className="card-elevated p-6">
-          <div className="relative">
-            <div className={`absolute ${linePositionClass} top-0 bottom-0 w-0.5 bg-border`} />
-            <div className="space-y-12">
-              {project.steps.map((step, idx) => (
-                <div key={idx} className={`relative ${paddingSideClass}`} dir={isRTL ? 'rtl' : 'ltr'}>
-                  <div className={`absolute ${dotOffsetClass} top-2 w-12 flex items-start justify-center`}>
-                    <div className="flex items-center justify-center h-12 w-12 rounded-full bg-primary text-primary-foreground font-semibold">{idx + 1}</div>
-                  </div>
-
-                  <div className="w-full">
-                    {step.image ? (
-                      <div className="mb-4">
-                        <img src={step.image} alt={step.title || step.description || `Step ${idx + 1}`} className="w-full rounded-md shadow-sm object-cover" style={{ maxHeight: '60vh', width: '100%' }} />
-                      </div>
-                    ) : null}
-
-                    <div className={textAlignClass}>
-                      {step.title ? <h3 className="text-lg font-semibold mb-2">{step.title}</h3> : null}
-                      {step.description ? <p className="text-muted-foreground leading-relaxed">{step.description}</p> : null}
-                    </div>
+        <h2 className="text-2xl font-bold mb-6">Project Steps</h2>
+        <div className="space-y-6">
+          {project.steps.map((step, idx) => (
+            <div key={idx} className="card-elevated overflow-hidden hover:shadow-lg transition-shadow duration-300" dir={isRTL ? 'rtl' : 'ltr'}>
+              {/* Step Header */}
+              <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/5 flex items-center gap-4">
+                <div className="flex-shrink-0">
+                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground text-lg font-bold">
+                    {idx + 1}
                   </div>
                 </div>
-              ))}
+                <div className="flex-1 min-w-0">
+                  {step.title && (
+                    <h3 className="text-lg font-semibold truncate">{step.title}</h3>
+                  )}
+                  {step.title && step.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-1">Step {idx + 1} of {project.steps.length}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Step Content */}
+              <div className="p-4 sm:p-6 space-y-4">
+                {/* Image */}
+                {step.image ? (
+                  <div className="w-full rounded-lg overflow-hidden bg-muted">
+                    <img 
+                      src={step.image} 
+                      alt={step.title || step.description || `Step ${idx + 1}`} 
+                      className="w-full h-auto object-cover" 
+                      style={{ minHeight: '200px' }}
+                    />
+                  </div>
+                ) : null}
+
+                {/* Description */}
+                {step.description ? (
+                  <div className={`leading-relaxed text-muted-foreground ${!step.title ? 'mt-0' : 'mt-3'}`}>
+                    <p>{step.description}</p>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Step Progress Indicator */}
+              {idx < project.steps.length - 1 && (
+                <div className="px-4 sm:px-6 pb-4 flex justify-center">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="h-1 w-6 bg-primary/30" />
+                    <span>Next</span>
+                    <div className="h-1 w-6 bg-primary/30" />
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
+          ))}
         </div>
+      </section>
+    );
+  };
+
+  const renderBeforeAfterSection = () => {
+    if (!project.beforeAfter) return null;
+    return (
+      <section key="beforeAfter" className="mb-12">
+        <h2 className="text-2xl font-bold mb-6">Transformation</h2>
+        <BeforeAfterComparison
+          before={project.beforeAfter.before}
+          after={project.beforeAfter.after}
+          beforeLabel="Before"
+          afterLabel="After"
+        />
       </section>
     );
   };
@@ -322,9 +431,23 @@ const ProjectDetail: React.FC = () => {
         return renderGallerySection();
       case 'steps':
         return renderStepsSection();
+      case 'beforeAfter':
+        return renderBeforeAfterSection();
       default:
         return null;
     }
+  };
+
+  const getSectionLabel = (type: ProjectSectionType): string => {
+    const labels: { [key in ProjectSectionType]: string } = {
+      hero: 'Overview',
+      markdown: 'Details',
+      embeds: 'Dashboards',
+      gallery: 'Gallery',
+      steps: 'Steps',
+      beforeAfter: 'Transformation',
+    };
+    return labels[type];
   };
 
   return (
@@ -336,11 +459,18 @@ const ProjectDetail: React.FC = () => {
           Back to Projects
         </Button>
 
-        {/* Render sections in order */}
-        {sectionOrder.map(section => renderSection(section))}
-        
-        {/* Model Demo - always after sections for ML projects */}
-        {project.projectType === 'ML' && renderModelDemoSection()}
+        {/* Main Content */}
+        <div>
+          {/* Render sections in order */}
+          {sectionOrder.map(section => (
+            <div key={section} id={`section-${section}`} className="scroll-mt-24">
+              {renderSection(section)}
+            </div>
+          ))}
+          
+          {/* Model Demo - always after sections for ML projects */}
+          {project.projectType === 'ML' && renderModelDemoSection()}
+        </div>
       </div>
     </div>
   );

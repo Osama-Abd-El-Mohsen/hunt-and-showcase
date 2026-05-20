@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap } from 'lucide-react';
+import { Plus, Edit, Trash2, LogOut, Save, X, Settings, User, FolderOpen, Mail, FileText, GripVertical, ArrowUp, ArrowDown, Award, Zap, Copy } from 'lucide-react';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useProjects, Project, ProjectEmbed, ProjectSectionType, ProjectType, ProjectStep } from '@/contexts/ProjectsContext';
 import { useSiteSettings, Skill, Certification, ExperienceItem } from '@/contexts/SiteSettingsContext';
@@ -42,6 +42,8 @@ interface ProjectFormData {
   markdownContent: string;
   embeds: string;
   gallery: string;
+  beforeAfterBefore: string;
+  beforeAfterAfter: string;
   sectionOrder: ProjectSectionType[];
   steps: string;
 }
@@ -63,6 +65,8 @@ const emptyForm: ProjectFormData = {
   markdownContent: '',
   embeds: '',
   gallery: '',
+  beforeAfterBefore: '',
+  beforeAfterAfter: '',
   sectionOrder: [...defaultSectionOrder],
   steps: '',
 };
@@ -185,41 +189,6 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
           </div>
         )}
       </div>
-
-      {allowed.includes('steps') && formData.projectType === 'MEP' && (
-        <>
-          <div>
-            <label className="block text-sm font-medium mb-2">Category *</label>
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-              required
-            >
-              <option value="MEP">MEP</option>
-            </select>
-            <p className="text-xs text-muted-foreground mt-1">MEP projects are categorized as "MEP"</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2">MEP Sub-Category *</label>
-            <select
-              name="subCategory"
-              value={formData.subCategory}
-              onChange={(e) => setFormData(prev => ({ ...prev, subCategory: e.target.value }))}
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-              required
-            >
-              <option value="">-- Select Sub-Category --</option>
-              <option value="HVAC">HVAC</option>
-              <option value="FireFighthing">FireFighthing</option>
-              <option value="Plumbing">Plumbing</option>
-            </select>
-            <p className="text-xs text-muted-foreground mt-1">You can manage MEP sub-categories later from general settings.</p>
-          </div>
-        </>
-      )}
 
       {allowed.includes('description') && (
         <div>
@@ -354,9 +323,34 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
         </div>
       )}
 
+      {/* Before/After Comparison */}
+      <div className="pt-2 border-t border-border/30 mt-4">
+        <h4 className="font-semibold text-sm mb-4">Before/After Comparison (Optional)</h4>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Before Image URL</label>
+            <Input
+              name="beforeAfterBefore"
+              value={formData.beforeAfterBefore}
+              onChange={handleChange}
+              placeholder="https://example.com/before.jpg"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">After Image URL</label>
+            <Input
+              name="beforeAfterAfter"
+              value={formData.beforeAfterAfter}
+              onChange={handleChange}
+              placeholder="https://example.com/after.jpg"
+            />
+          </div>
+        </div>
+      </div>
+
       {allowed.includes('steps') && (
         <div>
-          <label className="block text-sm font-medium mb-2">Method Execution Plan — Steps</label>
+          <label className="block text-sm font-medium mb-2">Project Steps</label>
           <p className="text-xs text-muted-foreground mb-3">Add, reorder, and edit each step's title, description, and image.</p>
           <div className="space-y-3">
             {stepsList.map((step, idx) => (
@@ -666,6 +660,8 @@ const Admin: React.FC = () => {
         markdownContent: project.markdownContent || '',
         embeds: embedsText,
         gallery: project.gallery?.join('\n') || '',
+        beforeAfterBefore: project.beforeAfter?.before || '',
+        beforeAfterAfter: project.beforeAfter?.after || '',
         steps: project.steps?.map(s => `${(s.title || s.description || '')}|${s.image}`).join('\n') || '',
         sectionOrder: project.sectionOrder || [...defaultSectionOrder],
       });
@@ -805,6 +801,7 @@ const Admin: React.FC = () => {
     if (allowed.includes('markdownContent')) projectData.markdownContent = formData.markdownContent || undefined;
     if (allowed.includes('embeds')) projectData.embeds = embeds;
     if (allowed.includes('gallery') && gallery.length > 0) projectData.gallery = gallery;
+    if (formData.beforeAfterBefore && formData.beforeAfterAfter) projectData.beforeAfter = { before: formData.beforeAfterBefore, after: formData.beforeAfterAfter };
     if (allowed.includes('steps') && steps.length > 0) projectData.steps = steps;
 
     if (editingId) {
@@ -1171,6 +1168,41 @@ const Admin: React.FC = () => {
     }
   };
 
+  const handleDuplicateProject = (project: Project) => {
+    // Create a copy with a new title
+    const newFormData = {
+      title: `${project.title} (Copy)`,
+      description: project.description,
+      image: project.image,
+      technologies: project.technologies.join(', '),
+      category: project.category,
+      subCategory: project.subCategory || '',
+      projectType: project.projectType,
+      modelDemoUrl: project.modelDemoUrl || '',
+      embedLink: project.modelDemoUrl || '',
+      link: project.link || '',
+      github: project.github || '',
+      markdownContent: project.markdownContent || '',
+      embeds: project.embeds?.map(e => {
+        const enabledMark = e.enabled !== false ? '[x]' : '[ ]';
+        if (e.rawHtml) return `${enabledMark} ${e.rawHtml}`;
+        if (e.url) return `${enabledMark} ${e.title || ''}|${e.url}`;
+        return '';
+      }).filter(Boolean).join('\n---\n') || '',
+      gallery: project.gallery?.join('\n') || '',
+      beforeAfterBefore: project.beforeAfter?.before || '',
+      beforeAfterAfter: project.beforeAfter?.after || '',
+      steps: project.steps?.map(s => `${(s.title || s.description || '')}|${s.image}`).join('\n') || '',
+      sectionOrder: project.sectionOrder || [...defaultSectionOrder],
+    };
+    
+    setFormData(newFormData);
+    setStepsList(project.steps || []);
+    setEditingId(null);
+    setShowEditor(true);
+    toast.success('Project duplicated. Make changes and save as new project.');
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -1317,99 +1349,92 @@ const Admin: React.FC = () => {
     setCertifications(updated);
   };
 
+  // Calculate allowed fields for the current project type
+  const allowed = settings.projectTypeTemplates?.[formData.projectType] || ['title', 'description', 'image', 'technologies', 'category', 'subCategory', 'sectionOrder'];
+
   return (
-    <div className="min-h-screen pt-20 pb-12">
+    <div className="min-h-screen pt-20 pb-12 bg-gradient-to-b from-background to-secondary/5">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Manage your portfolio</p>
+        <div className="flex items-center justify-between mb-10">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              Admin Dashboard
+            </h1>
+            <p className="text-muted-foreground">Manage your portfolio and content</p>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
+          <Button variant="outline" onClick={handleLogout} className="gap-2">
+            <LogOut className="h-4 w-4" />
             Logout
           </Button>
         </div>
 
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="flex flex-wrap h-auto gap-1">
-            <TabsTrigger value="projects" className="flex items-center gap-2">
+          <TabsList className="inline-flex h-auto gap-2 bg-secondary/30 p-2 rounded-lg flex-wrap w-full justify-start">
+            <TabsTrigger value="projects" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <FolderOpen className="h-4 w-4" />
-              <span className="hidden sm:inline">Projects</span>
+              <span className="hidden sm:inline font-medium">Projects</span>
             </TabsTrigger>
-            <TabsTrigger value="general" className="flex items-center gap-2">
+            <TabsTrigger value="general" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">General</span>
+              <span className="hidden sm:inline font-medium">General</span>
             </TabsTrigger>
-            <TabsTrigger value="project-types" className="flex items-center gap-2">
+            <TabsTrigger value="project-types" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <GripVertical className="h-4 w-4" />
-              <span className="hidden sm:inline">Project Types</span>
+              <span className="hidden sm:inline font-medium">Types</span>
             </TabsTrigger>
-            <TabsTrigger value="about" className="flex items-center gap-2">
+            <TabsTrigger value="about" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <User className="h-4 w-4" />
-              <span className="hidden sm:inline">About</span>
+              <span className="hidden sm:inline font-medium">About</span>
             </TabsTrigger>
-            <TabsTrigger value="home" className="flex items-center gap-2">
+            <TabsTrigger value="home" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <FileText className="h-4 w-4" />
-              <span className="hidden sm:inline">Home</span>
+              <span className="hidden sm:inline font-medium">Home</span>
             </TabsTrigger>
-            <TabsTrigger value="skills" className="flex items-center gap-2">
+            <TabsTrigger value="skills" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Zap className="h-4 w-4" />
-              <span className="hidden sm:inline">Skills</span>
+              <span className="hidden sm:inline font-medium">Skills</span>
             </TabsTrigger>
-            <TabsTrigger value="certifications" className="flex items-center gap-2">
+            <TabsTrigger value="certifications" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Award className="h-4 w-4" />
-              <span className="hidden sm:inline">Certs</span>
+              <span className="hidden sm:inline font-medium">Certs</span>
             </TabsTrigger>
-            <TabsTrigger value="contact" className="flex items-center gap-2">
+            <TabsTrigger value="contact" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Mail className="h-4 w-4" />
-              <span className="hidden sm:inline">Contact</span>
+              <span className="hidden sm:inline font-medium">Contact</span>
             </TabsTrigger>
-            <TabsTrigger value="homelayout" className="flex items-center gap-2">
+            <TabsTrigger value="homelayout" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <GripVertical className="h-4 w-4" />
-              <span className="hidden sm:inline">Home Layout</span>
+              <span className="hidden sm:inline font-medium">Layout</span>
             </TabsTrigger>
           </TabsList>
 
           {/* Projects Tab */}
           <TabsContent value="projects" className="space-y-6">
-            <div className="flex justify-end">
-              <Button onClick={() => handleOpenForm()}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Project
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold">Projects Management</h2>
+                <p className="text-muted-foreground text-sm mt-1">{projects.length} total projects</p>
+              </div>
+              <Button onClick={() => handleOpenForm()} className="gap-2">
+                <Plus className="h-4 w-4" />
+                Add New Project
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2">
-                <div className="card-elevated overflow-hidden">
-                    <div className="p-4 border-b">
-                      <div className="flex items-center justify-between gap-3">
-                        <input
-                          type="search"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Search projects..."
-                          className="w-full md:w-1/2 px-3 py-2 border rounded-md bg-background text-sm"
-                        />
-                        <div className="hidden md:flex gap-2">
-                          <Button onClick={() => { setSearchQuery(''); }} variant="ghost">Clear</Button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                  <thead className="bg-secondary/50">
-                    <tr>
-                      <th className="text-left p-4 font-medium w-16">Order</th>
-                      <th className="text-left p-4 font-medium">Title</th>
-                      <th className="text-left p-4 font-medium">Image</th>
-                      <th className="text-left p-4 font-medium">Category</th>
-                      <th className="text-left p-4 font-medium hidden md:table-cell">Technologies</th>
-                      <th className="text-right p-4 font-medium">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+              {/* Projects List */}
+              <div className="xl:col-span-1 h-fit">
+                <div className="card-elevated overflow-hidden sticky top-24">
+                  <div className="p-4 border-b bg-gradient-to-r from-primary/5 to-transparent">
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search projects..."
+                      className="w-full px-3 py-2 border rounded-md bg-background text-sm"
+                    />
+                  </div>
+                  <div className="max-h-[600px] overflow-y-auto">
                     {projects
                       .filter(p => {
                         const q = searchQuery.trim().toLowerCase();
@@ -1421,271 +1446,238 @@ const Admin: React.FC = () => {
                         );
                       })
                       .map((project, index) => (
-                      <tr key={project.id} className="hover:bg-secondary/30 transition-colors">
-                        <td className="p-4">
-                          <div className="flex flex-col gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              disabled={index === 0}
-                              onClick={async () => { await reorderProjects(index, 'up'); }}
-                              aria-label="Move project up"
-                            >
-                              <ArrowUp className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              disabled={index === projects.length - 1}
-                              onClick={async () => { await reorderProjects(index, 'down'); }}
-                              aria-label="Move project down"
-                            >
-                              <ArrowDown className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </td>
-                        <td className="p-4 font-medium">
-                          {inlineEditId === project.id ? (
-                            <Input
-                              value={inlineEditData.title ?? project.title}
-                              onChange={(e) => setInlineEditData(prev => ({ ...prev, title: e.target.value }))}
-                            />
-                          ) : (
-                            project.title
-                          )}
-                        </td>
-                        <td className="p-4">
-                          {inlineEditId === project.id ? (
-                            <Input
-                              value={inlineEditData.image ?? project.image}
-                              onChange={(e) => setInlineEditData(prev => ({ ...prev, image: e.target.value }))}
-                            />
-                          ) : (
+                        <div
+                          key={project.id}
+                          className={`p-3 border-b cursor-pointer transition-all hover:bg-primary/5 ${
+                            editingId === project.id ? 'bg-primary/10 border-l-4 border-l-primary' : ''
+                          }`}
+                          onClick={() => handleOpenForm(project)}
+                        >
+                          <div className="flex gap-3">
                             <img
                               src={project.image}
                               alt={project.title}
-                              className="w-16 h-12 object-cover rounded-md"
+                              className="w-12 h-12 object-cover rounded-md flex-shrink-0"
                             />
-                          )}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex flex-col gap-1">
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium w-fit ${
-                              project.projectType === 'ML'
-                                ? 'bg-accent/20 text-accent'
-                                : project.projectType === 'Data Analysis'
-                                ? 'bg-primary/10 text-primary'
-                                : 'bg-secondary/10 text-secondary'
-                            }`}>
-                              {project.projectType === 'ML' ? '🤖 ML' : project.projectType === 'Data Analysis' ? '📊 DA' : '🧭 MEP'}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs">
-                              {project.category}
-                            </span>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm truncate">{project.title}</h4>
+                              <div className="flex gap-1 mt-1 flex-wrap">
+                                <span className={`px-2 py-0.5 rounded text-xs font-medium w-fit ${
+                                  project.projectType === 'ML'
+                                    ? 'bg-accent/20 text-accent'
+                                    : project.projectType === 'Data Analysis'
+                                    ? 'bg-primary/10 text-primary'
+                                    : 'bg-secondary/10 text-secondary'
+                                }`}>
+                                  {project.projectType === 'ML' ? '🤖' : project.projectType === 'Data Analysis' ? '📊' : '🧭'}
+                                </span>
+                                <span className="text-xs text-muted-foreground truncate">{project.category}</span>
+                              </div>
+                            </div>
+                            <div className="flex gap-1 flex-shrink-0">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                disabled={index === 0}
+                                onClick={(e) => { e.stopPropagation(); reorderProjects(index, 'up'); }}
+                              >
+                                <ArrowUp className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                disabled={index === projects.length - 1}
+                                onClick={(e) => { e.stopPropagation(); reorderProjects(index, 'down'); }}
+                              >
+                                <ArrowDown className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-destructive hover:bg-destructive/10"
+                                onClick={(e) => { e.stopPropagation(); setDeleteId(project.id); }}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-primary hover:bg-primary/10"
+                                onClick={(e) => { 
+                                  e.stopPropagation();
+                                  handleDuplicateProject(project);
+                                }}
+                                title="Duplicate project"
+                              >
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </div>
-                        </td>
-                        <td className="p-4 hidden md:table-cell">
-                          <div className="flex flex-wrap gap-1">
-                            {project.technologies.slice(0, 3).map(tech => (
-                              <span key={tech} className="px-2 py-0.5 rounded bg-secondary text-xs font-mono">
-                                {tech}
-                              </span>
-                            ))}
-                            {project.technologies.length > 3 && (
-                              <span className="px-2 py-0.5 rounded bg-secondary text-xs">
-                                +{project.technologies.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex justify-end gap-2">
-                            {inlineEditId === project.id ? (
-                              <>
-                                <Button
-                                  onClick={async () => {
-                                    // save inline
-                                    await updateProject(project.id, {
-                                      title: inlineEditData.title ?? project.title,
-                                      image: inlineEditData.image ?? project.image,
-                                    });
-                                    setInlineEditId(null);
-                                    setInlineEditData({});
-                                    toast.success('Project updated');
-                                  }}
-                                >Save</Button>
-                                <Button variant="ghost" onClick={() => { setInlineEditId(null); setInlineEditData({}); }}>Cancel</Button>
-                              </>
-                            ) : (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => handleOpenForm(project)}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => { setInlineEditId(project.id); setInlineEditData({ title: project.title, image: project.image, category: project.category, subCategory: project.subCategory }); }}
-                                >Quick</Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  onClick={() => setDeleteId(project.id)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      ))}
+                    {projects.length === 0 && (
+                      <div className="text-center py-12 px-4">
+                        <p className="text-muted-foreground text-sm">No projects yet</p>
+                        <p className="text-xs text-muted-foreground mt-1">Create your first project!</p>
+                      </div>
+                    )}
                   </div>
-
-                  {projects.length === 0 && (
-                    <div className="text-center py-12">
-                      <p className="text-muted-foreground">No projects yet. Add your first project!</p>
-                    </div>
-                  )}
                 </div>
               </div>
 
-              <div className="lg:col-span-1">
+              {/* Form and Preview */}
+              <div className="xl:col-span-2 space-y-6">
                 {showEditor ? (
-                  <div className="card-elevated p-4">
-                    <h3 className="text-lg font-semibold mb-4">{editingId ? 'Edit Project' : 'New Project'}</h3>
-                    <AdminProjectForm
-                      formData={formData}
-                      handleChange={handleChange}
-                      handleSubmit={handleSubmit}
-                      closeEditor={closeEditor}
-                      setIsPreviewOpen={setIsPreviewOpen}
-                      editingId={editingId}
-                      setFormData={setFormData}
-                      settings={settings}
-                      stepsList={stepsList}
-                      setStepsList={setStepsList}
-                    />
+                  <div className="card-elevated p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-semibold">{editingId ? 'Edit Project' : 'New Project'}</h3>
+                      <Button variant="ghost" size="icon" onClick={closeEditor}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="max-h-[calc(100vh-200px)] overflow-y-auto">
+                      <AdminProjectForm
+                        formData={formData}
+                        handleChange={handleChange}
+                        handleSubmit={handleSubmit}
+                        closeEditor={closeEditor}
+                        setIsPreviewOpen={setIsPreviewOpen}
+                        editingId={editingId}
+                        setFormData={setFormData}
+                        settings={settings}
+                        stepsList={stepsList}
+                        setStepsList={setStepsList}
+                      />
+                    </div>
                   </div>
                 ) : (
-                  <div className="card-elevated p-6 flex flex-col items-center justify-center">
-                    <p className="text-muted-foreground mb-4">Select a project to edit, or create a new one.</p>
-                    <p className="text-sm text-center text-muted-foreground">Click "Add Project" above to create a new project.</p>
+                  <div className="card-elevated p-12 flex flex-col items-center justify-center text-center min-h-96">
+                    <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No Project Selected</h3>
+                    <p className="text-muted-foreground">Select a project from the list or create a new one to get started</p>
                   </div>
                 )}
               </div>
-              {isPreviewOpen && (
-                <AdminProjectPreview isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} formData={formData} />
-              )}
             </div>
           </TabsContent>
 
           {/* General Settings Tab */}
           <TabsContent value="general" className="space-y-6">
-            <div className="card-elevated p-6 space-y-6">
-              <h2 className="text-xl font-semibold">General Settings</h2>
-              
-              <div className="grid gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Your Name</label>
-                  <Input
-                    value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="Your full name"
-                  />
-                </div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-2xl font-bold">General Settings</h2>
+                <p className="text-muted-foreground text-sm mt-1">Configure your portfolio basics</p>
+              </div>
+            </div>
 
+            <div className="grid gap-6 md:grid-cols-2">
+              <div className="card-elevated p-6 space-y-6">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Logo URL (optional)</label>
-                  <Input
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    placeholder="https://example.com/logo.png"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">This will replace the initials in the navbar</p>
-                </div>
+                  <h3 className="font-semibold mb-4 flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    Your Profile
+                  </h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Your Name</label>
+                      <Input
+                        value={ownerName}
+                        onChange={(e) => setOwnerName(e.target.value)}
+                        placeholder="Your full name"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Resume/CV URL</label>
-                  <Input
-                    value={resumeUrl}
-                    onChange={(e) => setResumeUrl(e.target.value)}
-                    placeholder="https://example.com/resume.pdf"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Link to your CV/Resume PDF</p>
-                </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Logo URL (optional)</label>
+                      <Input
+                        value={logoUrl}
+                        onChange={(e) => setLogoUrl(e.target.value)}
+                        placeholder="https://example.com/logo.png"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">Replace initials in navbar</p>
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Admin Password</label>
-                  <Input
-                    type="password"
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Admin password"
-                  />
-                </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Resume/CV URL</label>
+                      <Input
+                        value={resumeUrl}
+                        onChange={(e) => setResumeUrl(e.target.value)}
+                        placeholder="https://example.com/resume.pdf"
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Main Categories</label>
-                  <p className="text-xs text-muted-foreground mb-2">Currently set to: ML, Data Analysis</p>
-                  <Input
-                    value={categories}
-                    onChange={(e) => setCategories(e.target.value)}
-                    placeholder="ML, Data Analysis"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Default categories - modify if needed (comma-separated)</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Sub-Categories for Each Category</label>
-                  <p className="text-xs text-muted-foreground mb-3">Add specific sub-categories for each main category (comma-separated)</p>
-                  <div className="space-y-3">
-                    {categories.split(',').map(cat => {
-                      const catTrimmed = cat.trim();
-                      return catTrimmed ? (
-                        <div key={catTrimmed} className="p-4 bg-secondary/30 rounded-md border border-border">
-                          <label className="block text-sm font-semibold mb-2">
-                            {catTrimmed === 'ML' ? '🤖 Machine Learning' : '📊 ' + catTrimmed}
-                          </label>
-                          <Input
-                            value={subCategories[catTrimmed] || ''}
-                            onChange={(e) => setSubCategories(prev => ({ ...prev, [catTrimmed]: e.target.value }))}
-                            placeholder={catTrimmed === 'ML' ? "Classification, Regression, NLP, Computer Vision, Time Series, Clustering" : "Data Visualization, Business Intelligence, Data Engineering, Statistical Analysis"}
-                          />
-                          <p className="text-xs text-muted-foreground mt-2">
-                            {(subCategories[catTrimmed] || '').split(',').filter(s => s.trim()).length} sub-categories configured
-                          </p>
-                        </div>
-                      ) : null;
-                    })}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Admin Password</label>
+                      <Input
+                        type="password"
+                        value={adminPassword}
+                        onChange={(e) => setAdminPassword(e.target.value)}
+                        placeholder="Admin password"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Project type templates moved to its own tab */}
-
-                <div>
-                  <label className="block text-sm font-medium mb-2">Footer Tagline</label>
-                  <Input
-                    value={footerTagline}
-                    onChange={(e) => setFooterTagline(e.target.value)}
-                    placeholder="Data Analyst & Insights Specialist"
-                  />
-                  <p className="text-xs text-muted-foreground mt-1">Displayed below your name in the footer</p>
-                </div>
+                <Button onClick={saveGeneralSettings} className="w-full">
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Profile Settings
+                </Button>
               </div>
 
-              <Button onClick={saveGeneralSettings}>
-                <Save className="mr-2 h-4 w-4" />
-                Save General Settings
-              </Button>
+              <div className="card-elevated p-6 space-y-6">
+                <div>
+                  <h3 className="font-semibold mb-4 flex items-center gap-2">
+                    <Settings className="h-4 w-4" />
+                    Site Settings
+                  </h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Main Categories</label>
+                      <Input
+                        value={categories}
+                        onChange={(e) => setCategories(e.target.value)}
+                        placeholder="ML, Data Analysis"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">Comma-separated</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Footer Tagline</label>
+                      <Input
+                        value={footerTagline}
+                        onChange={(e) => setFooterTagline(e.target.value)}
+                        placeholder="Data Analyst & Insights Specialist"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Categories */}
+            <div className="card-elevated p-6 space-y-6">
+              <h3 className="font-semibold text-lg">Sub-Categories</h3>
+              <p className="text-sm text-muted-foreground">Configure sub-categories for each main category</p>
+              <div className="grid gap-4 md:grid-cols-2">
+                {categories.split(',').map(cat => {
+                  const catTrimmed = cat.trim();
+                  return catTrimmed ? (
+                    <div key={catTrimmed} className="p-4 rounded-lg border border-border bg-secondary/20">
+                      <label className="block text-sm font-semibold mb-2">
+                        {catTrimmed === 'ML' ? '🤖 Machine Learning' : '📊 ' + catTrimmed}
+                      </label>
+                      <Input
+                        value={subCategories[catTrimmed] || ''}
+                        onChange={(e) => setSubCategories(prev => ({ ...prev, [catTrimmed]: e.target.value }))}
+                        placeholder="Separate with commas"
+                        className="text-xs"
+                      />
+                    </div>
+                  ) : null;
+                })}
+              </div>
             </div>
           </TabsContent>
 
@@ -1903,7 +1895,7 @@ const Admin: React.FC = () => {
               <div className="pt-4">
                 <Button onClick={async () => {
                   const projectTypeTemplatesObj = Object.entries(projectTypeTemplates).reduce((acc, [cat, fields]) => {
-                    acc[cat] = Array.isArray(fields) ? fields : (fields || '').toString().split(',').map((s: string) => s.trim()).filter(Boolean);
+                    acc[cat] = Array.isArray(fields) ? fields : ((fields as any) || '').toString().split(',').map((s: string) => s.trim()).filter(Boolean);
                     return acc;
                   }, {} as Record<string, string[]>);
                   const success = await updateSettings({ projectTypeTemplates: projectTypeTemplatesObj });
