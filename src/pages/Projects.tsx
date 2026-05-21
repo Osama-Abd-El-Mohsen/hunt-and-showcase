@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useProjects, ProjectType } from '@/contexts/ProjectsContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import ProjectCard from '@/components/ProjectCard';
 
 const Projects: React.FC = () => {
   const { projects } = useProjects();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const [activeType, setActiveType] = useState<ProjectType>('MEP');
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -69,13 +71,13 @@ const Projects: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16 animate-slide-up">
             <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-              My Work
+              {t('My Work')}
             </span>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              Featured <span className="gradient-text">Projects</span>
+              {t('Featured')} <span className="gradient-text">{t('Projects')}</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              A collection of my data analysis and machine learning projects, showcasing my expertise in turning data into actionable insights.
+              {t('A collection of my data analysis and machine learning projects, showcasing my expertise in turning data into actionable insights.')}
             </p>
           </div>
 
@@ -93,7 +95,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              🤖 ML Projects
+              🤖 {t('ML Projects')}
             </button>
             <button
               onClick={() => { 
@@ -107,7 +109,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              📊 Data Analysis
+              📊 {t('Data Analysis')}
             </button>
             <button
               onClick={() => { 
@@ -121,7 +123,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              🧭 MEP Projects
+              🧭 {t('MEP Projects')}
             </button>
           </div>
 
@@ -136,7 +138,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ All Types
+                ✨ {t('All Types')}
               </button>
               {availableSubCategories.map(subCat => (
                 <button
@@ -148,7 +150,7 @@ const Projects: React.FC = () => {
                       : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   }`}
                 >
-                  {subCat}
+                  {t(subCat)}
                 </button>
               ))}
             </div>
@@ -165,7 +167,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ All Categories
+                ✨ {t('All Categories')}
               </button>
               {availableCategories.map(cat => (
                 <button
@@ -177,7 +179,7 @@ const Projects: React.FC = () => {
                       : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   }`}
                 >
-                  {cat}
+                  {t(cat)}
                 </button>
               ))}
             </div>
@@ -194,7 +196,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ All Categories
+                ✨ {t('All Categories')}
               </button>
               {availableMEPCategories.map(cat => (
                 <button
@@ -206,7 +208,7 @@ const Projects: React.FC = () => {
                       : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   }`}
                 >
-                  {cat}
+                  {t(cat)}
                 </button>
               ))}
             </div>
@@ -227,7 +229,7 @@ const Projects: React.FC = () => {
 
           {filteredProjects.length === 0 && (
             <div className="text-center py-16">
-              <p className="text-muted-foreground">No projects found in this category.</p>
+              <p className="text-muted-foreground">{t('No projects found in this category.')}</p>
             </div>
           )}
         </div>

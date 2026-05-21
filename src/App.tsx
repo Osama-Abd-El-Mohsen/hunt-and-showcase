@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { SecretAccessProvider } from "@/contexts/SecretAccessContext";
 import { ProjectsProvider } from "@/contexts/ProjectsContext";
 import { SiteSettingsProvider } from "@/contexts/SiteSettingsContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Home from "@/pages/Home";
@@ -42,34 +43,36 @@ const RedirectHandler = ({ children }: { children: React.ReactNode }) => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
-      <SecretAccessProvider>
-        <SiteSettingsProvider>
-          <ProjectsProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <RedirectHandler>
-                  <Navbar />
-                  <main className="min-h-screen">
-                    <Routes>
-                      <Route path="/" element={<Home />} />
-                      <Route path="/about" element={<About />} />
-                      <Route path="/projects" element={<Projects />} />
-                      <Route path="/projects/:id" element={<ProjectDetail />} />
-                      <Route path="/skills" element={<Skills />} />
-                      <Route path="/contact" element={<Contact />} />
-                      <Route path="/admin" element={<Admin />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </main>
-                  <Footer />
-                </RedirectHandler>
-              </BrowserRouter>
-            </TooltipProvider>
-          </ProjectsProvider>
-        </SiteSettingsProvider>
-      </SecretAccessProvider>
+      <LanguageProvider>
+        <SecretAccessProvider>
+          <SiteSettingsProvider>
+            <ProjectsProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <RedirectHandler>
+                    <Navbar />
+                    <main className="min-h-screen">
+                      <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/about" element={<About />} />
+                        <Route path="/projects" element={<Projects />} />
+                        <Route path="/projects/:id" element={<ProjectDetail />} />
+                        <Route path="/skills" element={<Skills />} />
+                        <Route path="/contact" element={<Contact />} />
+                        <Route path="/admin" element={<Admin />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </main>
+                    <Footer />
+                  </RedirectHandler>
+                </BrowserRouter>
+              </TooltipProvider>
+            </ProjectsProvider>
+          </SiteSettingsProvider>
+        </SecretAccessProvider>
+      </LanguageProvider>
     </ThemeProvider>
   </QueryClientProvider>
 );

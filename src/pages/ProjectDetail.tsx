@@ -1,17 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
-import { ArrowLeft, Github, ExternalLink, FileText, Linkedin, Twitter, Mail, Copy, Check, X } from 'lucide-react';
+import { ArrowLeft, Github, ExternalLink, FileText, Linkedin, Twitter, Mail, Copy, Check, X, ZoomIn } from 'lucide-react';
 import { useProjects, ProjectSectionType } from '@/contexts/ProjectsContext';
 import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
+import { useLanguage } from '@/contexts/LanguageContext';
+import LocalizedText from '@/components/LocalizedText';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { projects, loading } = useProjects();
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
@@ -86,7 +89,7 @@ const ProjectDetail: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen pt-20 flex items-center justify-center">
-        <div className="text-center text-muted-foreground">Loading project...</div>
+        <div className="text-center text-muted-foreground">{t('Loading project...')}</div>
       </div>
     );
   }
@@ -95,10 +98,10 @@ const ProjectDetail: React.FC = () => {
     return (
       <div className="min-h-screen pt-20 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Project Not Found</h1>
+          <h1 className="text-2xl font-bold mb-4">{t('Project Not Found')}</h1>
           <Button onClick={() => navigate('/projects')}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Projects
+            {t('Back to Projects')}
           </Button>
         </div>
       </div>
@@ -436,13 +439,13 @@ const ProjectDetail: React.FC = () => {
                         setZoomScale(1);
                         setZoomPan({ x: 0, y: 0 });
                       }}
-                      className="absolute right-3 bottom-3 rounded-md bg-black/60 text-white px-3 py-1 text-xs opacity-90 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                      className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/20 transition-all opacity-0 group-hover:opacity-100"
                     >
-                      Zoom
+                      <div className="bg-background/80 backdrop-blur-md text-foreground rounded-full px-4 py-2 flex items-center gap-2 shadow-lg transform scale-95 group-hover:scale-100 transition-transform">
+                        <ZoomIn className="w-4 h-4" />
+                        <span className="text-sm font-medium">Tap to zoom</span>
+                      </div>
                     </button>
-                    <p className="mt-2 mx-auto w-fit rounded-full bg-gradient-to-r from-amber-200/80 to-orange-200/80 text-amber-900 px-3 py-1 text-xs font-bold border border-amber-300 shadow-sm">
-                      🔍 Tap to zoom
-                    </p>
                   </div>
                 ) : null}
 

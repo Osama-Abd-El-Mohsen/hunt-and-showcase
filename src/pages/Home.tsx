@@ -4,13 +4,16 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import PasswordModal from '@/components/PasswordModal';
 import ProjectsCarousel from '@/components/home/ProjectsCarousel';
 import SkillsPreview from '@/components/home/SkillsPreview';
+import { motion } from 'framer-motion';
 
 const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const defaultWidgetOrder = ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'];
@@ -145,32 +148,60 @@ const Home: React.FC = () => {
     switch (widgetId) {
       case 'projects-carousel':
         return (
-          <section
+          <motion.section
             key={widgetId}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
             className="py-20 md:py-32 bg-card/50 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={widgetTitles['projects-carousel']} eyebrow="Featured" />
+              <SectionHeader title={t(widgetTitles['projects-carousel'])} eyebrow="Featured" />
               <ProjectsCarousel />
             </div>
-          </section>
+          </motion.section>
         );
       case 'skills-preview':
         return (
-          <section
+          <motion.section
             key={widgetId}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
             className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/30 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={widgetTitles['skills-preview']} eyebrow="Skills" />
+              <SectionHeader title={t(widgetTitles['skills-preview'])} eyebrow="Skills" />
               <SkillsPreview />
             </div>
-          </section>
+          </motion.section>
         );
       case 'about-section':
-        return <AboutSection key={widgetId} title={widgetTitles['about-section']} />;
+        return (
+          <motion.div
+            key={widgetId}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+          >
+            <AboutSection title={t(widgetTitles['about-section'])} />
+          </motion.div>
+        );
       case 'contact-section':
-        return <ContactSection key={widgetId} title={widgetTitles['contact-section']} />;
+        return (
+          <motion.div
+            key={widgetId}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.6 }}
+          >
+            <ContactSection title={t(widgetTitles['contact-section'])} />
+          </motion.div>
+        );
       default:
         return null;
     }
@@ -187,41 +218,50 @@ const Home: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* Text Content */}
-            <div className="order-2 lg:order-1">
-              <div className="animate-slide-up">
+            <motion.div 
+              className="order-2 lg:order-1"
+              initial={{ opacity: 0, x: -30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <div>
                 <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-                  {settings.homeContent.tagline}
+                  {t(settings.homeContent.tagline)}
                 </span>
               </div>
               
-              <div className="animate-slide-up" style={{ animationDelay: '0.1s' }}>
+              <div>
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-2">
-                  Hi, I'm{' '}
-                  <span className="gradient-text">{firstName}</span>
+                  {t('Hi, I\'m|||مرحباً، أنا')} <span className="gradient-text">{t(firstName)}</span>
                   {lastName && (
-                    <span className="gradient-text"> {lastName}</span>
+                    <span className="gradient-text"> {t(lastName)}</span>
                   )}
                 </h1>
               </div>
               
-              <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                {settings.homeContent.description}
+              <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl" style={{ animationDelay: '0.2s' }}>
+                {t(settings.homeContent.description)}
               </p>
               
-              <div className="flex flex-wrap gap-4 animate-slide-up" style={{ animationDelay: '0.3s' }}>
+              <div className="flex flex-wrap gap-4" style={{ animationDelay: '0.3s' }}>
                 <Button asChild size="lg" className="glow-effect">
                   <Link to="/projects">
-                    View Projects <ArrowRight className="ml-2 h-4 w-4" />
+                    {t('View Projects|||عرض المشاريع')} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <Link to="/contact">Get in Touch</Link>
+                  <Link to="/contact">{t('Get in Touch|||تواصل معي')}</Link>
                 </Button>
               </div>
-            </div>
+            </motion.div>
 
             {/* Profile Image - Right side, larger */}
-            <div className="order-1 lg:order-2 flex justify-center lg:justify-end animate-fade-in">
+            <motion.div 
+              className="order-1 lg:order-2 flex justify-center lg:justify-end"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+            >
               {settings.aboutContent.imageUrl && (
                 <div className="relative w-full max-w-[280px] sm:max-w-[320px] md:max-w-[380px] lg:max-w-[420px] mx-auto lg:mx-0">
                   <div className="aspect-square w-full rounded-2xl overflow-hidden border-4 border-primary/20 shadow-2xl">
@@ -236,7 +276,7 @@ const Home: React.FC = () => {
                   <div className="absolute -top-4 -left-4 w-12 h-12 sm:w-16 sm:h-16 bg-accent/30 rounded-full blur-lg" />
                 </div>
               )}
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, Settings } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 import { Button } from '@/components/ui/button';
@@ -9,11 +10,11 @@ import { useToast } from '@/hooks/use-toast';
 import PasswordModal from '@/components/PasswordModal';
 
 const navItems = [
-  { path: '/', label: 'Home' },
-  { path: '/about', label: 'About' },
-  { path: '/projects', label: 'Projects' },
-  { path: '/skills', label: 'Skills' },
-  { path: '/contact', label: 'Contact' },
+  { path: '/', label: 'Home', arLabel: 'الرئيسية' },
+  { path: '/about', label: 'About', arLabel: 'حولي' },
+  { path: '/projects', label: 'Projects', arLabel: 'مشاريعي' },
+  { path: '/skills', label: 'Skills', arLabel: 'مهاراتي' },
+  { path: '/contact', label: 'Contact', arLabel: 'تواصل' },
 ];
 
 const LONG_PRESS_DURATION = 10000; // 10 seconds in milliseconds
@@ -21,6 +22,7 @@ const PROGRESS_INTERVAL_MS = 100;
 
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage } = useLanguage();
   const { incrementHome, incrementProjects, state } = useSecretAccess();
   const { settings } = useSiteSettings();
   const location = useLocation();
@@ -96,9 +98,9 @@ const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between h-16 md:h-20">
+    <nav className="fixed top-4 inset-x-0 z-50 px-4 md:px-6">
+      <div className="mx-auto w-full max-w-6xl rounded-full border border-border/60 bg-background/75 backdrop-blur-2xl shadow-[0_12px_50px_-22px_hsl(var(--primary))]">
+        <div className="flex items-center justify-between h-16 px-4 md:px-6">
           <Link 
             to="/" 
             onClick={() => handleNavClick('/')}
@@ -118,38 +120,47 @@ const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-2 rounded-full bg-secondary/60 p-1">
             {navItems.map(item => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => handleNavClick(item.path)}
-                className={`text-sm font-medium transition-colors hover:text-primary ${
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                   location.pathname === item.path 
-                    ? 'text-primary' 
-                    : 'text-muted-foreground'
+                    ? 'bg-primary text-primary-foreground shadow-sm' 
+                    : 'text-muted-foreground hover:text-primary hover:bg-background/70'
                 }`}
               >
-                {item.label}
+                {language === 'ar' ? item.arLabel : item.label}
               </Link>
             ))}
             {/* Admin link - shown when unlocked */}
             {state.isUnlocked && (
               <Link
                 to="/admin"
-                className={`text-sm font-medium transition-colors hover:text-primary flex items-center gap-1 ${
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1 ${
                   location.pathname === '/admin' 
-                    ? 'text-primary' 
-                    : 'text-muted-foreground'
+                    ? 'bg-primary text-primary-foreground shadow-sm' 
+                    : 'text-muted-foreground hover:text-primary hover:bg-background/70'
                 }`}
               >
                 <Settings className="h-4 w-4" />
-                Admin
+                {language === 'ar' ? 'الإدارة' : 'Admin'}
               </Link>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-full bg-secondary/50 p-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
+              className="font-semibold text-sm rounded-full px-3"
+            >
+              {language === 'en' ? 'عربي' : 'EN'}
+            </Button>
+            
             <div className="relative">
               <Button
                 variant="ghost"
@@ -192,19 +203,19 @@ const Navbar: React.FC = () => {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="md:hidden py-4 border-t border-border/50 animate-fade-in">
+          <div className="md:hidden mx-3 mb-3 mt-1 rounded-2xl border border-border/50 bg-background/95 p-3 animate-fade-in">
             {navItems.map(item => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => handleNavClick(item.path)}
-                className={`block py-3 text-sm font-medium transition-colors hover:text-primary ${
+                className={`block py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
                   location.pathname === item.path 
-                    ? 'text-primary' 
-                    : 'text-muted-foreground'
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'text-muted-foreground hover:text-primary hover:bg-secondary/60'
                 }`}
               >
-                {item.label}
+                {language === 'ar' ? item.arLabel : item.label}
               </Link>
             ))}
             {/* Admin link for mobile - shown when unlocked */}
@@ -212,14 +223,14 @@ const Navbar: React.FC = () => {
               <Link
                 to="/admin"
                 onClick={() => setIsOpen(false)}
-                className={`block py-3 text-sm font-medium transition-colors hover:text-primary flex items-center gap-1 ${
+                className={`block py-2.5 px-3 rounded-xl text-sm font-medium transition-colors flex items-center gap-1 ${
                   location.pathname === '/admin' 
-                    ? 'text-primary' 
-                    : 'text-muted-foreground'
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'text-muted-foreground hover:text-primary hover:bg-secondary/60'
                 }`}
               >
                 <Settings className="h-4 w-4" />
-                Admin
+                {language === 'ar' ? 'الإدارة' : 'Admin'}
               </Link>
             )}
           </div>

@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import AdminProjectPreview from '@/components/AdminProjectPreview';
+import { TranslationInput } from '@/components/TranslationInput';
 
 interface ProjectFormData {
   title: string;
@@ -867,12 +868,10 @@ const Admin: React.FC = () => {
       {/* Title */}
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-medium mb-2">Title *</label>
-          <Input
-            name="title"
+          <TranslationInput
             value={formData.title}
-            onChange={handleChange}
-            placeholder="Project title"
+            onChange={(value) => setFormData(prev => ({ ...prev, title: value }))}
+            label="Title"
             required
           />
         </div>
@@ -944,13 +943,11 @@ const Admin: React.FC = () => {
       {/* Keep remaining fields (description, image, technologies, links, markdown, embeds, gallery, steps, section order) */}
       {/* Description */}
       <div>
-        <label className="block text-sm font-medium mb-2">Description *</label>
-        <Textarea
-          name="description"
+        <TranslationInput
           value={formData.description}
-          onChange={handleChange}
-          placeholder="Project description"
-          rows={3}
+          onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
+          label="Description"
+          type="textarea"
           required
         />
       </div>
@@ -1344,6 +1341,16 @@ const Admin: React.FC = () => {
           </Button>
         </div>
 
+        <div className="mb-6 bg-primary/10 border border-primary/20 p-4 rounded-lg flex items-start gap-3">
+          <Settings className="w-5 h-5 text-primary mt-0.5" />
+          <div>
+            <h4 className="font-semibold text-primary">Multilingual Support (English & Arabic)</h4>
+            <p className="text-sm text-primary/80 mt-1">
+              Use separated bilingual inputs for content fields. Fill English and Arabic independently. If one language is missing, use Auto Translate Missing and it will be marked as translated by AI.
+            </p>
+          </div>
+        </div>
+
         <Tabs defaultValue="projects" className="space-y-6">
           <TabsList className="inline-flex h-auto gap-2 bg-secondary/30 p-2 rounded-lg flex-wrap w-full justify-start">
             <TabsTrigger value="projects" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
@@ -1557,11 +1564,10 @@ const Admin: React.FC = () => {
                   </h3>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium mb-2">Your Name</label>
-                      <Input
+                      <TranslationInput
                         value={ownerName}
-                        onChange={(e) => setOwnerName(e.target.value)}
-                        placeholder="Your full name"
+                        onChange={setOwnerName}
+                        label="Your Name"
                       />
                     </div>
 
@@ -1620,11 +1626,10 @@ const Admin: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-2">Footer Tagline</label>
-                      <Input
+                      <TranslationInput
                         value={footerTagline}
-                        onChange={(e) => setFooterTagline(e.target.value)}
-                        placeholder="Data Analyst & Insights Specialist"
+                        onChange={setFooterTagline}
+                        label="Footer Tagline"
                       />
                     </div>
                   </div>
@@ -1664,39 +1669,19 @@ const Admin: React.FC = () => {
               
               <div className="grid gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Tagline</label>
-                  <Input
-                    value={aboutTagline}
-                    onChange={(e) => setAboutTagline(e.target.value)}
-                    placeholder="About Me"
-                  />
+                  <TranslationInput value={aboutTagline} onChange={setAboutTagline} label="Tagline" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Title</label>
-                  <Input
-                    value={aboutTitle}
-                    onChange={(e) => setAboutTitle(e.target.value)}
-                    placeholder="Passionate About Data-Driven Solutions"
-                  />
+                  <TranslationInput value={aboutTitle} onChange={setAboutTitle} label="Title" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Short Description</label>
-                  <Textarea
-                    value={aboutDescription}
-                    onChange={(e) => setAboutDescription(e.target.value)}
-                    rows={3}
-                  />
+                  <TranslationInput value={aboutDescription} onChange={setAboutDescription} label="Short Description" type="textarea" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Long Description</label>
-                  <Textarea
-                    value={aboutLongDescription}
-                    onChange={(e) => setAboutLongDescription(e.target.value)}
-                    rows={4}
-                  />
+                  <TranslationInput value={aboutLongDescription} onChange={setAboutLongDescription} label="Long Description" type="textarea" />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -1895,21 +1880,11 @@ const Admin: React.FC = () => {
               
               <div className="grid gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Tagline</label>
-                  <Input
-                    value={homeTagline}
-                    onChange={(e) => setHomeTagline(e.target.value)}
-                    placeholder="Data Analyst & Insights Specialist"
-                  />
+                  <TranslationInput value={homeTagline} onChange={setHomeTagline} label="Tagline" />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Hero Description</label>
-                  <Textarea
-                    value={homeDescription}
-                    onChange={(e) => setHomeDescription(e.target.value)}
-                    rows={3}
-                  />
+                  <TranslationInput value={homeDescription} onChange={setHomeDescription} label="Hero Description" type="textarea" />
                 </div>
               </div>
 
@@ -2109,12 +2084,7 @@ const Admin: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Location</label>
-                  <Input
-                    value={contactLocation}
-                    onChange={(e) => setContactLocation(e.target.value)}
-                    placeholder="Cairo, Egypt"
-                  />
+                  <TranslationInput value={contactLocation} onChange={setContactLocation} label="Location" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">LinkedIn URL</label>

@@ -4,18 +4,22 @@ import { Github, FileText } from 'lucide-react';
 import { Project } from '@/contexts/ProjectsContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/contexts/LanguageContext';
+import LocalizedText from '@/components/LocalizedText';
 
 interface ProjectCardProps {
   project: Project;
 }
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
+  const { t } = useLanguage();
+
   return (
     <div className="group card-elevated overflow-hidden transition-all duration-300 hover:scale-[1.02] flex flex-col">
       <Link to={`/projects/${project.id}`} className="block relative h-48 overflow-hidden">
         <img
           src={project.image}
-          alt={project.title}
+          alt={t(project.title)}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -24,11 +28,11 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
       <div className="p-6 flex flex-col flex-grow">
         <Link to={`/projects/${project.id}`}>
           <h3 className="text-xl font-semibold mb-2 group-hover:text-primary transition-colors">
-            {project.title}
+            <LocalizedText value={project.title} showAiLabel={false} />
           </h3>
         </Link>
         <p className="text-muted-foreground text-sm mb-4 line-clamp-2 flex-grow">
-          {project.description}
+          <LocalizedText value={project.description} />
         </p>
         
         {/* Technologies */}
@@ -38,12 +42,12 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
           </Badge>
           {project.projectType === 'ML' && project.subCategory && (
             <Badge variant="secondary" className="text-xs">
-              {project.subCategory}
+              {t(project.subCategory)}
             </Badge>
           )}
           {project.projectType === 'Data Analysis' && project.category && (
             <Badge variant="secondary" className="text-xs">
-              {project.category}
+              {t(project.category)}
             </Badge>
           )}
           {project.technologies.slice(0, 2).map((tech) => (

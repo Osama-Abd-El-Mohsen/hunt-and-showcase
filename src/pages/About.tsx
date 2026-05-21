@@ -2,9 +2,11 @@ import React from 'react';
 import { Download, MapPin, Mail, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const About: React.FC = () => {
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
 
   return (
     <div className="min-h-screen pt-20">
@@ -16,23 +18,23 @@ const About: React.FC = () => {
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="animate-slide-up">
               <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-                {settings.aboutContent.tagline}
+                {t(settings.aboutContent.tagline)}
               </span>
               <h1 className="text-4xl md:text-5xl font-bold mb-6">
-                {settings.aboutContent.title.split(' ').slice(0, 2).join(' ')}{' '}
-                <span className="gradient-text">{settings.aboutContent.title.split(' ').slice(2).join(' ')}</span>
+                {t(settings.aboutContent.title).split(' ').slice(0, 2).join(' ')}{' '}
+                <span className="gradient-text">{t(settings.aboutContent.title).split(' ').slice(2).join(' ')}</span>
               </h1>
               <p className="text-lg text-muted-foreground mb-6">
-                I'm {settings.ownerName}, {settings.aboutContent.description}
+                {t('I\'m|||أنا')} {t(settings.ownerName)}, {t(settings.aboutContent.description)}
               </p>
               <p className="text-muted-foreground mb-8">
-                {settings.aboutContent.longDescription}
+                {t(settings.aboutContent.longDescription)}
               </p>
               
               <div className="flex flex-wrap gap-4 mb-8">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4 text-primary" />
-                  {settings.contactInfo.location}
+                  {t(settings.contactInfo.location)}
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Mail className="h-4 w-4 text-primary" />
@@ -40,7 +42,7 @@ const About: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Calendar className="h-4 w-4 text-primary" />
-                  {settings.aboutContent.experience} Years Experience
+                  {settings.aboutContent.experience} {t('Years Experience|||سنوات خبرة')}
                 </div>
               </div>
 
