@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 
 type Language = 'en' | 'ar';
 
@@ -20,8 +20,28 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+// Translation cache (persisted in localStorage) — key: `${target}:${source}` => translated text
+const CACHE_KEY = 'auto_translation_cache_v1';
+const loadCache = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+};
+const saveCache = (cache: Record<string, string>) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    /* ignore quota */
+  }
+};
+
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>('en');
+  const cacheRef = useRef<Record<string, string>>(loadCache());
+  const pendingRef = useRef<Set<string>>(new Set());
+  const [, forceRender] = useState(0);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('site_language') as Language;
@@ -42,11 +62,62 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.documentElement.lang = language;
   }, [language]);
 
-  const tMeta = (text: string | undefined) => resolveLocalizedText(text, language);
+  const requestTranslation = useCallback((source: string, target: Language) => {
+    const key = `${target}:${source}`;
+    if (cacheRef.current[key] !== undefined) return;
+    if (pendingRef.current.has(key)) return;
+    pendingRef.current.add(key);
 
-  const t = (text: string | undefined): string => {
-    return tMeta(text).text;
-  };
+    const langpair = target === 'ar' ? 'en|ar' : 'ar|en';
+    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`)
+      .then((r) => r.json())
+      .then((data) => {
+        const translated = (data?.responseData?.translatedText || '').trim();
+        if (translated) {
+          cacheRef.current[key] = translated;
+          saveCache(cacheRef.current);
+          forceRender((n) => n + 1);
+        }
+      })
+      .catch(() => {
+        /* keep silent; will retry on next render */
+      })
+      .finally(() => {
+        pendingRef.current.delete(key);
+      });
+  }, []);
+
+  const tMeta = useCallback(
+    (text: string | undefined) => {
+      const localized = parseLocalized(text);
+
+      const wanted = language === 'ar' ? localized.ar : localized.en;
+      const wantedAuto =
+        language === 'ar' ? !!localized.meta?.arAutoTranslated : !!localized.meta?.enAutoTranslated;
+      const other = language === 'ar' ? localized.en : localized.ar;
+
+      if (wanted) {
+        return { text: wanted, autoTranslated: wantedAuto };
+      }
+
+      if (other) {
+        // Need to auto-translate from `other` -> `language`
+        const key = `${language}:${other}`;
+        const cached = cacheRef.current[key];
+        if (cached) {
+          return { text: cached, autoTranslated: true };
+        }
+        requestTranslation(other, language);
+        // Fallback to the other language while translation loads
+        return { text: other, autoTranslated: false };
+      }
+
+      return { text: '', autoTranslated: false };
+    },
+    [language, requestTranslation]
+  );
+
+  const t = (text: string | undefined): string => tMeta(text).text;
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t, tMeta }}>
@@ -63,13 +134,8 @@ export const useLanguage = () => {
   return context;
 };
 
-export const parseTranslation = (text: string | undefined) => {
-  return parseLocalized(text);
-};
-
-export const buildTranslation = (en: string, ar: string) => {
-  return serializeLocalized({ en, ar });
-};
+export const parseTranslation = (text: string | undefined) => parseLocalized(text);
+export const buildTranslation = (en: string, ar: string) => serializeLocalized({ en, ar });
 
 export const parseLocalized = (text: string | undefined): LocalizedValue => {
   if (!text) return { en: '', ar: '' };
@@ -84,18 +150,17 @@ export const parseLocalized = (text: string | undefined): LocalizedValue => {
       };
     }
   } catch {
-    // Fallback to legacy formats below
+    // Legacy formats below
   }
 
   if (text.includes('|||')) {
     const parts = text.split('|||');
-    return {
-      en: parts[0] || '',
-      ar: parts[1] || '',
-    };
+    return { en: parts[0] || '', ar: parts[1] || '' };
   }
 
-  return { en: text, ar: '' };
+  // Single value: detect if it's Arabic; assign to appropriate side
+  const isArabic = /[\u0600-\u06FF]/.test(text);
+  return isArabic ? { en: '', ar: text } : { en: text, ar: '' };
 };
 
 export const serializeLocalized = (value: LocalizedValue): string => {
@@ -112,23 +177,10 @@ export const resolveLocalizedText = (
   language: Language
 ): { text: string; autoTranslated: boolean } => {
   const localized = parseLocalized(raw);
-
   if (language === 'ar') {
-    if (localized.ar) {
-      return {
-        text: localized.ar,
-        autoTranslated: !!localized.meta?.arAutoTranslated,
-      };
-    }
+    if (localized.ar) return { text: localized.ar, autoTranslated: !!localized.meta?.arAutoTranslated };
     return { text: localized.en, autoTranslated: false };
   }
-
-  if (localized.en) {
-    return {
-      text: localized.en,
-      autoTranslated: !!localized.meta?.enAutoTranslated,
-    };
-  }
-
+  if (localized.en) return { text: localized.en, autoTranslated: !!localized.meta?.enAutoTranslated };
   return { text: localized.ar, autoTranslated: false };
 };
