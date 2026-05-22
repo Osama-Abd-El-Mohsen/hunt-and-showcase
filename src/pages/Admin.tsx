@@ -150,13 +150,13 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
       <div className="grid sm:grid-cols-2 gap-4">
         {allowed.includes('title') && (
           <div>
-            <label className="block text-sm font-medium mb-2">Title {allowed.includes('title') ? '*' : ''}</label>
-            <Input
+            <TranslationInput
               name="title"
               value={formData.title}
-              onChange={handleChange}
-              placeholder="Project title"
+              onChange={(value) => setFormData(prev => ({ ...prev, title: value }))}
+              label="Project Title"
               required={false}
+              mode="toggle"
             />
           </div>
         )}
@@ -193,13 +193,13 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
 
       {allowed.includes('description') && (
         <div>
-          <label className="block text-sm font-medium mb-2">Description</label>
-          <Textarea
-            name="description"
+          <TranslationInput
             value={formData.description}
-            onChange={handleChange}
-            placeholder="Project description"
-            rows={3}
+            onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
+            label="Project Description"
+            type="textarea"
+            required
+            mode="toggle"
           />
         </div>
       )}
@@ -364,27 +364,31 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
                     </div>
                   </div>
                   <div className="flex-1">
-                    <Input
-                      value={step.title || ''}
-                      onChange={(e) => {
-                        const next = [...stepsList];
-                        next[idx] = { ...next[idx], title: e.target.value };
-                        setStepsList(next);
-                      }}
-                      placeholder="Step title (short)"
-                      className="mb-2"
-                    />
-                    <Textarea
-                      value={step.description || ''}
-                      onChange={(e) => {
-                        const next = [...stepsList];
-                        next[idx] = { ...next[idx], description: e.target.value };
-                        setStepsList(next);
-                      }}
-                      placeholder="Step details / description"
-                      rows={3}
-                      className="mb-2"
-                    />
+                    <div className="mb-2">
+                      <TranslationInput
+                        value={step.title || ''}
+                        onChange={(value) => {
+                          const next = [...stepsList];
+                          next[idx] = { ...next[idx], title: value };
+                          setStepsList(next);
+                        }}
+                        label="Step Title"
+                        mode="toggle"
+                      />
+                    </div>
+                    <div className="mb-2">
+                      <TranslationInput
+                        value={step.description || ''}
+                        onChange={(value) => {
+                          const next = [...stepsList];
+                          next[idx] = { ...next[idx], description: value };
+                          setStepsList(next);
+                        }}
+                        label="Step Description"
+                        type="textarea"
+                        mode="toggle"
+                      />
+                    </div>
                     <Input
                       value={step.image || ''}
                       onChange={(e) => {
@@ -865,14 +869,18 @@ const Admin: React.FC = () => {
       {/* The rest of the form is rendered by reusing the existing JSX from the modal to avoid duplication. */}
       {/* Title, category, description, image, etc. */}
       {/* For brevity, render the same content as the modal by embedding a fragment of the modal form here. */}
+      <div className="rounded-md border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+        Use the bilingual editors below for project title and description. English goes on the left and Arabic on the right.
+      </div>
       {/* Title */}
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <TranslationInput
             value={formData.title}
             onChange={(value) => setFormData(prev => ({ ...prev, title: value }))}
-            label="Title"
+            label="Project Title"
             required
+            mode="toggle"
           />
         </div>
         <div>
@@ -946,9 +954,10 @@ const Admin: React.FC = () => {
         <TranslationInput
           value={formData.description}
           onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
-          label="Description"
+          label="Project Description"
           type="textarea"
           required
+          mode="toggle"
         />
       </div>
 
@@ -1568,6 +1577,7 @@ const Admin: React.FC = () => {
                         value={ownerName}
                         onChange={setOwnerName}
                         label="Your Name"
+                        mode="toggle"
                       />
                     </div>
 
@@ -1630,6 +1640,7 @@ const Admin: React.FC = () => {
                         value={footerTagline}
                         onChange={setFooterTagline}
                         label="Footer Tagline"
+                        mode="toggle"
                       />
                     </div>
                   </div>
@@ -1669,19 +1680,19 @@ const Admin: React.FC = () => {
               
               <div className="grid gap-4">
                 <div>
-                  <TranslationInput value={aboutTagline} onChange={setAboutTagline} label="Tagline" />
+                  <TranslationInput value={aboutTagline} onChange={setAboutTagline} label="Tagline" mode="toggle" />
                 </div>
 
                 <div>
-                  <TranslationInput value={aboutTitle} onChange={setAboutTitle} label="Title" />
+                  <TranslationInput value={aboutTitle} onChange={setAboutTitle} label="Title" mode="toggle" />
                 </div>
 
                 <div>
-                  <TranslationInput value={aboutDescription} onChange={setAboutDescription} label="Short Description" type="textarea" />
+                  <TranslationInput value={aboutDescription} onChange={setAboutDescription} label="Short Description" type="textarea" mode="toggle" />
                 </div>
 
                 <div>
-                  <TranslationInput value={aboutLongDescription} onChange={setAboutLongDescription} label="Long Description" type="textarea" />
+                  <TranslationInput value={aboutLongDescription} onChange={setAboutLongDescription} label="Long Description" type="textarea" mode="toggle" />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -1736,27 +1747,27 @@ const Admin: React.FC = () => {
 
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium mb-2">Title</label>
-                        <Input
+                        <TranslationInput
                           value={item.title}
-                          onChange={(e) => {
+                          onChange={(value) => {
                             const newItems = [...experienceItems];
-                            newItems[index].title = e.target.value;
+                            newItems[index].title = value;
                             setExperienceItems(newItems);
                           }}
-                          placeholder="Senior Data Analyst"
+                          label="Title"
+                          mode="toggle"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium mb-2">Company/Institution</label>
-                        <Input
+                        <TranslationInput
                           value={item.company}
-                          onChange={(e) => {
+                          onChange={(value) => {
                             const newItems = [...experienceItems];
-                            newItems[index].company = e.target.value;
+                            newItems[index].company = value;
                             setExperienceItems(newItems);
                           }}
-                          placeholder="Tech Solutions Inc."
+                          label="Company/Institution"
+                          mode="toggle"
                         />
                       </div>
                     </div>
@@ -1792,16 +1803,16 @@ const Admin: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-2">Description</label>
-                      <Textarea
+                      <TranslationInput
                         value={item.description}
-                        onChange={(e) => {
+                        onChange={(value) => {
                           const newItems = [...experienceItems];
-                          newItems[index].description = e.target.value;
+                          newItems[index].description = value;
                           setExperienceItems(newItems);
                         }}
-                        rows={3}
-                        placeholder="Describe your role and achievements..."
+                        label="Description"
+                        type="textarea"
+                        mode="toggle"
                       />
                     </div>
                   </div>
@@ -1880,11 +1891,11 @@ const Admin: React.FC = () => {
               
               <div className="grid gap-4">
                 <div>
-                  <TranslationInput value={homeTagline} onChange={setHomeTagline} label="Tagline" />
+                  <TranslationInput value={homeTagline} onChange={setHomeTagline} label="Tagline" mode="toggle" />
                 </div>
 
                 <div>
-                  <TranslationInput value={homeDescription} onChange={setHomeDescription} label="Hero Description" type="textarea" />
+                  <TranslationInput value={homeDescription} onChange={setHomeDescription} label="Hero Description" type="textarea" mode="toggle" />
                 </div>
               </div>
 
@@ -2084,7 +2095,7 @@ const Admin: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <TranslationInput value={contactLocation} onChange={setContactLocation} label="Location" />
+                  <TranslationInput value={contactLocation} onChange={setContactLocation} label="Location" mode="toggle" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">LinkedIn URL</label>

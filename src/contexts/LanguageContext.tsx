@@ -15,6 +15,7 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (text: string | undefined) => string;
+  tDual: (en: string, ar: string) => string;
   tMeta: (text: string | undefined) => { text: string; autoTranslated: boolean };
 }
 
@@ -48,8 +49,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return tMeta(text).text;
   };
 
+  const tDual = (en: string, ar: string): string => {
+    return language === 'ar' ? ar || en : en || ar;
+  };
+
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, tMeta }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, tDual, tMeta }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -112,6 +117,7 @@ export const resolveLocalizedText = (
   language: Language
 ): { text: string; autoTranslated: boolean } => {
   const localized = parseLocalized(raw);
+  const hasArabic = /[\u0600-\u06FF]/.test(localized.ar || localized.en);
 
   if (language === 'ar') {
     if (localized.ar) {
@@ -120,7 +126,10 @@ export const resolveLocalizedText = (
         autoTranslated: !!localized.meta?.arAutoTranslated,
       };
     }
-    return { text: localized.en, autoTranslated: false };
+    return {
+      text: localized.en,
+      autoTranslated: hasArabic ? false : !!localized.meta?.enAutoTranslated,
+    };
   }
 
   if (localized.en) {
@@ -130,5 +139,8 @@ export const resolveLocalizedText = (
     };
   }
 
-  return { text: localized.ar, autoTranslated: false };
+  return {
+    text: localized.ar,
+    autoTranslated: hasArabic ? false : !!localized.meta?.arAutoTranslated,
+  };
 };

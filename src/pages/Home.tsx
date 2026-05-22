@@ -13,7 +13,7 @@ import { motion } from 'framer-motion';
 const Home: React.FC = () => {
   const { isReadyForPassword } = useSecretAccess();
   const { settings } = useSiteSettings();
-  const { t } = useLanguage();
+  const { t, tDual } = useLanguage();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const defaultWidgetOrder = ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'];
@@ -54,22 +54,22 @@ const Home: React.FC = () => {
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div>
-            <SectionHeader title={title || 'About Me'} eyebrow="About Me" />
+            <SectionHeader title={title || tDual('About Me', 'عني')} eyebrow={tDual('About Me', 'عني')} />
             <p className="text-lg text-muted-foreground mb-4">
-              {settings.aboutContent.description}
+              {t(settings.aboutContent.description)}
             </p>
             <p className="text-muted-foreground mb-8">
-              {settings.aboutContent.longDescription}
+              {t(settings.aboutContent.longDescription)}
             </p>
             <div className="flex items-center gap-8 mb-8">
               <div>
-                <p className="text-3xl font-bold text-primary">{settings.aboutContent.experience}</p>
-                <p className="text-sm text-muted-foreground">Years Experience</p>
+                <p className="text-3xl font-bold text-primary">{t(settings.aboutContent.experience)}</p>
+                <p className="text-sm text-muted-foreground">{tDual('Years Experience', 'سنوات خبرة')}</p>
               </div>
             </div>
             <Button asChild size="lg" className="glow-effect">
               <Link to="/about">
-                Learn More <ArrowRight className="ml-2 h-4 w-4" />
+                {tDual('Learn More', 'المزيد')} <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
           </div>
@@ -81,8 +81,8 @@ const Home: React.FC = () => {
                     item.type === 'work' ? 'bg-primary' : 'bg-accent'
                   }`} />
                   <div className="flex-1">
-                    <h3 className="font-semibold">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground">{item.company} • {item.period}</p>
+                    <h3 className="font-semibold">{t(item.title)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(item.company)} • {t(item.period)}</p>
                   </div>
                 </div>
               </div>
@@ -98,15 +98,15 @@ const Home: React.FC = () => {
     <section className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 md:px-6">
         <div className="max-w-3xl mx-auto text-center">
-          <SectionHeader title={title || "Let's Connect"} eyebrow="Get In Touch" align="center" />
+          <SectionHeader title={title || tDual("Let's Connect", 'تواصل معي')} eyebrow={tDual('Get In Touch', 'تواصل معي')} align="center" />
           <p className="text-lg text-muted-foreground mb-12">
-            Have a question or want to work together? Feel free to reach out!
+            {tDual('Have a question or want to work together? Feel free to reach out!', 'هل لديك سؤال أو تريد العمل معًا؟ تواصل معي.')}
           </p>
 
           <div className="grid md:grid-cols-3 gap-6 mb-12">
             {settings.contactInfo.email && (
               <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">Email</p>
+                <p className="text-sm text-muted-foreground mb-2">{tDual('Email', 'البريد الإلكتروني')}</p>
                 <a href={`mailto:${settings.contactInfo.email}`} className="text-primary font-semibold hover:underline break-all">
                   {settings.contactInfo.email}
                 </a>
@@ -114,7 +114,7 @@ const Home: React.FC = () => {
             )}
             {settings.contactInfo.phone && (
               <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">Phone</p>
+                <p className="text-sm text-muted-foreground mb-2">{tDual('Phone', 'الهاتف')}</p>
                 <a href={`tel:${settings.contactInfo.phone}`} className="text-primary font-semibold hover:underline">
                   {settings.contactInfo.phone}
                 </a>
@@ -122,15 +122,15 @@ const Home: React.FC = () => {
             )}
             {settings.contactInfo.location && (
               <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">Location</p>
-                <p className="text-primary font-semibold">{settings.contactInfo.location}</p>
+                <p className="text-sm text-muted-foreground mb-2">{tDual('Location', 'الموقع')}</p>
+                <p className="text-primary font-semibold">{t(settings.contactInfo.location)}</p>
               </div>
             )}
           </div>
 
           <Button asChild size="lg" className="glow-effect">
             <Link to="/contact">
-              Send Message <ArrowRight className="ml-2 h-4 w-4" />
+              {tDual('Send Message', 'أرسل رسالة')} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
         </div>
@@ -139,7 +139,8 @@ const Home: React.FC = () => {
   );
 
   // Split name into first and last for side-by-side display
-  const nameParts = settings.ownerName.split(' ');
+  const displayName = t(settings.ownerName);
+  const nameParts = displayName.split(' ');
   const firstName = nameParts[0] || '';
   const lastName = nameParts.slice(1).join(' ') || '';
 
@@ -157,7 +158,7 @@ const Home: React.FC = () => {
             className="py-20 md:py-32 bg-card/50 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={t(widgetTitles['projects-carousel'])} eyebrow="Featured" />
+              <SectionHeader title={t(widgetTitles['projects-carousel'])} eyebrow={tDual('Featured', 'المميزة')} />
               <ProjectsCarousel />
             </div>
           </motion.section>
@@ -173,7 +174,7 @@ const Home: React.FC = () => {
             className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/30 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={t(widgetTitles['skills-preview'])} eyebrow="Skills" />
+              <SectionHeader title={t(widgetTitles['skills-preview'])} eyebrow={tDual('Skills', 'المهارات')} />
               <SkillsPreview />
             </div>
           </motion.section>
@@ -216,41 +217,41 @@ const Home: React.FC = () => {
         <div className="absolute bottom-20 left-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl animate-pulse-slow" />
         
         <div className="container mx-auto px-4 md:px-6 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
             {/* Text Content */}
             <motion.div 
-              className="order-2 lg:order-1"
+              className="order-2 lg:order-1 text-center lg:text-start"
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6 }}
             >
               <div>
-                <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+                <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-xs sm:text-sm font-medium mb-5 lg:mb-6">
                   {t(settings.homeContent.tagline)}
                 </span>
               </div>
               
               <div>
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-2">
-                  {t('Hi, I\'m|||مرحباً، أنا')} <span className="gradient-text">{t(firstName)}</span>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.05] mb-3">
+                  {tDual("Hi, I'm", 'مرحباً، أنا')} <span className="gradient-text">{t(firstName)}</span>
                   {lastName && (
                     <span className="gradient-text"> {t(lastName)}</span>
                   )}
                 </h1>
               </div>
               
-              <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl" style={{ animationDelay: '0.2s' }}>
+              <p className="mx-auto lg:mx-0 text-base sm:text-lg md:text-xl text-muted-foreground mb-6 lg:mb-8 max-w-xl leading-7" style={{ animationDelay: '0.2s' }}>
                 {t(settings.homeContent.description)}
               </p>
               
-              <div className="flex flex-wrap gap-4" style={{ animationDelay: '0.3s' }}>
+              <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-3 sm:gap-4" style={{ animationDelay: '0.3s' }}>
                 <Button asChild size="lg" className="glow-effect">
-                  <Link to="/projects">
-                    {t('View Projects|||عرض المشاريع')} <ArrowRight className="ml-2 h-4 w-4" />
+                  <Link to="/projects" className="min-w-[12rem] justify-center">
+                    {tDual('View Projects', 'عرض المشاريع')} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link to="/contact">{t('Get in Touch|||تواصل معي')}</Link>
+                <Button asChild variant="outline" size="lg" className="min-w-[12rem] justify-center">
+                  <Link to="/contact">{tDual('Get in Touch', 'تواصل معي')}</Link>
                 </Button>
               </div>
             </motion.div>
@@ -263,17 +264,17 @@ const Home: React.FC = () => {
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               {settings.aboutContent.imageUrl && (
-                <div className="relative w-full max-w-[280px] sm:max-w-[320px] md:max-w-[380px] lg:max-w-[420px] mx-auto lg:mx-0">
-                  <div className="aspect-square w-full rounded-2xl overflow-hidden border-4 border-primary/20 shadow-2xl">
+                <div className="relative w-full max-w-[220px] sm:max-w-[280px] md:max-w-[340px] lg:max-w-[420px] mx-auto lg:mx-0">
+                  <div className="aspect-[4/5] sm:aspect-square w-full rounded-[1.5rem] overflow-hidden border-4 border-primary/20 shadow-2xl">
                     <img
                       src={settings.aboutContent.imageUrl}
-                      alt={settings.ownerName}
+                      alt={displayName}
                       className="w-full h-full object-cover"
                     />
                   </div>
                   {/* Decorative elements */}
-                  <div className="absolute -bottom-4 -right-4 w-16 h-16 sm:w-24 sm:h-24 bg-primary/20 rounded-xl blur-xl" />
-                  <div className="absolute -top-4 -left-4 w-12 h-12 sm:w-16 sm:h-16 bg-accent/30 rounded-full blur-lg" />
+                  <div className="absolute -bottom-3 -right-3 w-12 h-12 sm:w-24 sm:h-24 bg-primary/20 rounded-xl blur-xl" />
+                  <div className="absolute -top-3 -left-3 w-10 h-10 sm:w-16 sm:h-16 bg-accent/30 rounded-full blur-lg" />
                 </div>
               )}
             </motion.div>

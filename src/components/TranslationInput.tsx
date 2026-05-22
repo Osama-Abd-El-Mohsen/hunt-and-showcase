@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,7 @@ interface TranslationInputProps {
   label: string;
   type?: 'input' | 'textarea';
   required?: boolean;
+  mode?: 'split' | 'toggle';
 }
 
 export const TranslationInput: React.FC<TranslationInputProps> = ({ 
@@ -18,13 +19,46 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
   onChange, 
   label, 
   type = 'input',
-  required = false
+  required = false,
+  mode = 'split',
 }) => {
   const [enText, setEnText] = useState('');
   const [arText, setArText] = useState('');
   const [enAuto, setEnAuto] = useState(false);
   const [arAuto, setArAuto] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [activeLanguage, setActiveLanguage] = useState<'en' | 'ar'>('en');
+  const lastAutoTranslateKey = useRef('');
+
+  const detectTextLanguage = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+
+    const arabicMatches = trimmed.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g)?.length || 0;
+    const latinMatches = trimmed.match(/[A-Za-z]/g)?.length || 0;
+
+    if (arabicMatches > latinMatches) return 'ar';
+    if (latinMatches > arabicMatches) return 'en';
+    return null;
+  };
+
+  const applyEnglishValue = (newEn: string, nextArText: string = arText, nextArAuto: boolean = arAuto) => {
+    setEnText(newEn);
+    setEnAuto(false);
+    saveValue(newEn, nextArText, {
+      enAutoTranslated: false,
+      arAutoTranslated: nextArAuto,
+    });
+  };
+
+  const applyArabicValue = (newAr: string, nextEnText: string = enText, nextEnAuto: boolean = enAuto) => {
+    setArText(newAr);
+    setArAuto(false);
+    saveValue(nextEnText, newAr, {
+      enAutoTranslated: nextEnAuto,
+      arAutoTranslated: false,
+    });
+  };
 
   useEffect(() => {
     const parsed = parseLocalized(value);
@@ -50,38 +84,62 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
   };
 
   const handleChangeEn = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const newEn = e.target.value;
-    setEnText(newEn);
-    setEnAuto(false);
-    saveValue(newEn, arText, {
-      enAutoTranslated: false,
-      arAutoTranslated: arAuto,
-    });
-  };
+    const newValue = e.target.value;
+    const detected = detectTextLanguage(newValue);
 
-  const handleChangeAr = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const newAr = e.target.value;
-    setArText(newAr);
-    setArAuto(false);
-    saveValue(enText, newAr, {
-      enAutoTranslated: enAuto,
-      arAutoTranslated: false,
-    });
-  };
-
-  const autoTranslate = async () => {
-    const missingArabic = !arText && !!enText;
-    const missingEnglish = !enText && !!arText;
-
-    if (!missingArabic && !missingEnglish) {
+    if (detected === 'ar' && mode === 'toggle') {
+      setActiveLanguage('ar');
+      applyArabicValue(newValue, enText, enAuto);
       return;
     }
 
-    const source = missingArabic ? enText : arText;
-    const langpair = missingArabic ? 'en|ar' : 'ar|en';
+    applyEnglishValue(newValue);
+  };
+
+  const handleChangeAr = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    const detected = detectTextLanguage(newValue);
+
+    if (detected === 'en' && mode === 'toggle') {
+      setActiveLanguage('en');
+      applyEnglishValue(newValue, arText, arAuto);
+      return;
+    }
+
+    applyArabicValue(newValue);
+  };
+
+  const autoTranslate = async (forcedDirection?: 'en|ar' | 'ar|en') => {
+    const englishDetected = detectTextLanguage(enText);
+    const arabicDetected = detectTextLanguage(arText);
+
+    const direction =
+      forcedDirection ??
+      (enText && (!arText || arAuto)
+        ? englishDetected === 'ar'
+          ? 'ar|en'
+          : 'en|ar'
+        : arText && (!enText || enAuto)
+          ? arabicDetected === 'en'
+            ? 'en|ar'
+            : 'ar|en'
+          : null);
+
+    if (!direction) {
+      return;
+    }
+
+    const source = direction === 'en|ar' ? enText : arText;
+    const langpair = direction;
+    const translationKey = `${langpair}:${source}`;
+
+    if (lastAutoTranslateKey.current === translationKey) {
+      return;
+    }
 
     try {
       setIsTranslating(true);
+      lastAutoTranslateKey.current = translationKey;
       const response = await fetch(
         `https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`
       );
@@ -92,7 +150,7 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
         return;
       }
 
-      if (missingArabic) {
+      if (direction === 'en|ar') {
         setArText(translated);
         setArAuto(true);
         saveValue(enText, translated, {
@@ -114,12 +172,123 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (isTranslating) {
+      return;
+    }
+
+    const englishDetected = detectTextLanguage(enText);
+    const arabicDetected = detectTextLanguage(arText);
+    const shouldTranslateArabic = !!enText && (!arText || arAuto);
+    const shouldTranslateEnglish = !!arText && (!enText || enAuto);
+
+    if (!shouldTranslateArabic && !shouldTranslateEnglish) {
+      return;
+    }
+
+    const translationKey = shouldTranslateArabic
+      ? `${englishDetected === 'ar' ? 'ar|en' : 'en|ar'}:${enText}`
+      : `${arabicDetected === 'en' ? 'en|ar' : 'ar|en'}:${arText}`;
+
+    if (lastAutoTranslateKey.current === translationKey) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void autoTranslate(
+        shouldTranslateArabic
+          ? (englishDetected === 'ar' ? 'ar|en' : 'en|ar')
+          : (arabicDetected === 'en' ? 'en|ar' : 'ar|en')
+      );
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [arAuto, arText, enAuto, enText, isTranslating]);
+
   const Component = type === 'input' ? Input : Textarea;
+
+  if (mode === 'toggle') {
+    const currentValue = activeLanguage === 'en' ? enText : arText;
+    const currentPlaceholder = activeLanguage === 'en' ? `${label} in English` : `${label} in Arabic`;
+    const currentDir = activeLanguage === 'en' ? 'ltr' : 'rtl';
+    const handleToggleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const detected = detectTextLanguage(e.target.value);
+
+      if (detected === 'ar') {
+        setActiveLanguage('ar');
+        applyArabicValue(e.target.value, activeLanguage === 'en' ? enText : enText, activeLanguage === 'en' ? enAuto : enAuto);
+        return;
+      }
+
+      if (detected === 'en') {
+        setActiveLanguage('en');
+        applyEnglishValue(e.target.value, activeLanguage === 'ar' ? arText : arText, activeLanguage === 'ar' ? arAuto : arAuto);
+        return;
+      }
+
+      if (activeLanguage === 'en') {
+        handleChangeEn(e);
+      } else {
+        handleChangeAr(e);
+      }
+    };
+
+    return (
+      <div className="space-y-2 border p-3 rounded-md bg-muted/30">
+        <div className="flex items-center justify-between gap-3">
+          <Label className="text-sm font-semibold">{label}</Label>
+          <div className="inline-flex rounded-md border border-border bg-background p-1">
+            <button
+              type="button"
+              onClick={() => setActiveLanguage('en')}
+              className={`px-3 py-1 text-xs font-medium rounded-sm transition-colors ${
+                activeLanguage === 'en' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLanguage('ar')}
+              className={`px-3 py-1 text-xs font-medium rounded-sm transition-colors ${
+                activeLanguage === 'ar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              }`}
+            >
+              AR
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">
+            {activeLanguage === 'en' ? 'English' : 'Arabic (عربي)'}
+          </Label>
+          <Component
+            value={currentValue}
+            onChange={handleToggleChange}
+            placeholder={currentPlaceholder}
+            required={required}
+            dir={currentDir}
+          />
+          {activeLanguage === 'en' ? enAuto && <p className="text-[10px] text-muted-foreground mt-1">translated by AI</p> : arAuto && <p className="text-[10px] text-muted-foreground mt-1">translated by AI</p>}
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Switch EN/AR to enter each translation separately.
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={() => autoTranslate()} disabled={isTranslating}>
+            {isTranslating ? 'Translating...' : 'Auto Translate Missing'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2 border p-3 rounded-md bg-muted/30">
       <Label className="text-sm font-semibold">{label}</Label>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <Label className="text-xs text-muted-foreground mb-1 block">English</Label>
           <Component 
@@ -146,7 +315,7 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
         <p className="text-xs text-muted-foreground">
           Keep both languages separate. If one side is empty, auto-translate can fill it.
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={autoTranslate} disabled={isTranslating}>
+        <Button type="button" variant="outline" size="sm" onClick={() => autoTranslate()} disabled={isTranslating}>
           {isTranslating ? 'Translating...' : 'Auto Translate Missing'}
         </Button>
       </div>

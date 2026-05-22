@@ -4,7 +4,6 @@ import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 const Skills: React.FC = () => {
   const { settings } = useSiteSettings();
 
-  // Group skills by category
   const skillsByCategory = settings.skills.reduce((acc, skill) => {
     if (!acc[skill.category]) {
       acc[skill.category] = [];
@@ -13,13 +12,13 @@ const Skills: React.FC = () => {
     return acc;
   }, {} as Record<string, typeof settings.skills>);
 
-  const tools = settings.skills.map(s => s.name);
+  const tools = settings.skills.map((skill) => skill.name);
 
   return (
     <div className="min-h-screen pt-20">
       <section className="py-20 md:py-32 relative overflow-hidden">
         <div className="absolute inset-0 data-dots opacity-30" />
-        
+
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16 animate-slide-up">
             <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
@@ -33,7 +32,6 @@ const Skills: React.FC = () => {
             </p>
           </div>
 
-          {/* Skills Grid */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
             {Object.entries(skillsByCategory).map(([category, categorySkills], categoryIndex) => (
               <div
@@ -56,7 +54,6 @@ const Skills: React.FC = () => {
             ))}
           </div>
 
-          {/* Tools Section */}
           <div className="text-center">
             <h2 className="text-2xl font-bold mb-8">Tools & Technologies</h2>
             <div className="flex flex-wrap justify-center gap-3">
@@ -74,18 +71,17 @@ const Skills: React.FC = () => {
         </div>
       </section>
 
-      {/* Certifications Section */}
       <section className="py-20 bg-card border-y border-border/50">
         <div className="container mx-auto px-4 md:px-6">
           <h2 className="text-3xl font-bold mb-12 text-center">Certifications</h2>
-          
+
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {settings.certifications.map((cert, index) => (
               <div key={index} className="card-elevated p-6 text-center overflow-hidden">
                 {cert.imageUrl ? (
                   <div className="mb-4 rounded-lg border border-border bg-secondary/20 p-3">
-                    <img 
-                      src={cert.imageUrl} 
+                    <img
+                      src={cert.imageUrl}
                       alt={`${cert.title} certification image`}
                       loading="lazy"
                       className="w-full h-72 md:h-80 object-contain"

@@ -6,13 +6,18 @@ import { useProjects, ProjectSectionType } from '@/contexts/ProjectsContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { projects } = useProjects();
+  const { t } = useLanguage();
 
   const project = projects.find(p => p.id === id);
+  const projectTitle = project ? t(project.title) : '';
+  const projectDescription = project ? t(project.description) : '';
+  const projectMarkdown = project ? t(project.markdownContent) : '';
 
   if (!project) {
     return (
@@ -85,7 +90,7 @@ const ProjectDetail: React.FC = () => {
       <div className="relative aspect-video rounded-xl overflow-hidden card-elevated">
         <img
           src={project.image}
-          alt={project.title}
+          alt={projectTitle}
           className="w-full h-full object-cover"
         />
       </div>
@@ -102,8 +107,8 @@ const ProjectDetail: React.FC = () => {
             <Badge variant="outline">{project.category}</Badge>
           )}
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold mb-4">{project.title}</h1>
-        <p className="text-muted-foreground mb-6">{project.description}</p>
+        <h1 className="text-3xl md:text-4xl font-bold mb-4">{projectTitle}</h1>
+        <p className="text-muted-foreground mb-6">{projectDescription}</p>
 
         {/* Technologies */}
         <div className="flex flex-wrap gap-2 mb-6">
@@ -141,11 +146,11 @@ const ProjectDetail: React.FC = () => {
   );
 
   const renderMarkdownSection = () => {
-    if (!project.markdownContent) return null;
+    if (!projectMarkdown) return null;
     return (
       <section key="markdown" className="mb-12">
         <div className="prose prose-lg max-w-none dark:prose-invert">
-          <ReactMarkdown>{project.markdownContent}</ReactMarkdown>
+          <ReactMarkdown>{projectMarkdown}</ReactMarkdown>
         </div>
       </section>
     );
@@ -249,7 +254,7 @@ const ProjectDetail: React.FC = () => {
     return (
       <section key="gallery" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">Project Gallery</h2>
-        <GallerySlideshow images={project.gallery} projectTitle={project.title} />
+        <GallerySlideshow images={project.gallery} projectTitle={projectTitle} />
       </section>
     );
   };

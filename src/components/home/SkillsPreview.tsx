@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const SkillsPreview: React.FC = () => {
   const { settings } = useSiteSettings();
-  const tools = settings.skills.slice(0, 12).map(s => s.name);
+  const { t, tDual } = useLanguage();
+  const tools = settings.skills.slice(0, 12).map(s => t(s.name));
 
   return (
     <div className="w-full">
@@ -34,7 +36,7 @@ const SkillsPreview: React.FC = () => {
         <div className="text-center">
           <Button asChild variant="outline" size="lg">
             <Link to="/skills">
-              View All Skills <ArrowRight className="ml-2 h-4 w-4" />
+              {tDual('View All Skills', 'كل المهارات')} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
         </div>

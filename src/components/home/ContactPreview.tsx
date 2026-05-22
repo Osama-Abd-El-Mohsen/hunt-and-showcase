@@ -3,22 +3,24 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const ContactPreview: React.FC = () => {
   const { settings } = useSiteSettings();
+  const { t, tDual } = useLanguage();
 
   return (
     <section className="py-20 md:py-32">
       <div className="container mx-auto px-4 md:px-6">
         <div className="text-center mb-12">
           <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-            Get in Touch
+            {tDual('Get in Touch', 'تواصل معي')}
           </span>
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Let's <span className="gradient-text">Connect</span>
+            {tDual("Let's", 'لن')} <span className="gradient-text">{tDual('Connect', 'نتواصل')}</span>
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Have a project in mind? I'd love to hear from you.
+            {tDual('Have a project in mind? I\'d love to hear from you.', 'هل لديك مشروع في بالك؟ يسعدني التواصل معك.')}
           </p>
         </div>
 
@@ -31,7 +33,7 @@ const ContactPreview: React.FC = () => {
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-4">
                 <Mail className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold mb-1">Email</h3>
+              <h3 className="font-semibold mb-1">{tDual('Email', 'البريد الإلكتروني')}</h3>
               <p className="text-sm text-muted-foreground break-all">{settings.contactInfo.email}</p>
             </a>
           )}
@@ -43,7 +45,7 @@ const ContactPreview: React.FC = () => {
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-4">
                 <Phone className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold mb-1">Phone</h3>
+              <h3 className="font-semibold mb-1">{tDual('Phone', 'الهاتف')}</h3>
               <p className="text-sm text-muted-foreground">{settings.contactInfo.phone}</p>
             </a>
           )}
@@ -52,8 +54,8 @@ const ContactPreview: React.FC = () => {
               <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary mb-4">
                 <MapPin className="h-6 w-6" />
               </div>
-              <h3 className="font-semibold mb-1">Location</h3>
-              <p className="text-sm text-muted-foreground">{settings.contactInfo.location}</p>
+              <h3 className="font-semibold mb-1">{tDual('Location', 'الموقع')}</h3>
+              <p className="text-sm text-muted-foreground">{t(settings.contactInfo.location)}</p>
             </div>
           )}
         </div>
@@ -61,7 +63,7 @@ const ContactPreview: React.FC = () => {
         <div className="text-center">
           <Button asChild size="lg" className="glow-effect">
             <Link to="/contact">
-              Contact Me <ArrowRight className="ml-2 h-4 w-4" />
+              {tDual('Contact Me', 'تواصل معي')} <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
         </div>

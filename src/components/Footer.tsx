@@ -1,9 +1,11 @@
 import React, { forwardRef } from 'react';
 import { Github, Linkedin, Mail } from 'lucide-react';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
 
   const tagline = settings.footerTagline || settings.homeContent.tagline;
 
@@ -12,9 +14,9 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
       <div className="container mx-auto px-4 md:px-6">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-center md:text-left">
-            <span className="text-xl font-bold gradient-text">{settings.ownerName}</span>
+            <span className="text-xl font-bold gradient-text">{t(settings.ownerName)}</span>
             <p className="text-sm text-muted-foreground mt-1">
-              {tagline}
+              {t(tagline)}
             </p>
           </div>
 
@@ -55,7 +57,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
 
         <div className="mt-8 pt-8 border-t border-border/50 text-center">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} {settings.ownerName}. All rights reserved.
+            © {new Date().getFullYear()} {t(settings.ownerName)}. All rights reserved.
           </p>
         </div>
       </div>

@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
 import { useLanguage } from '@/contexts/LanguageContext';
-import LocalizedText from '@/components/LocalizedText';
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +24,9 @@ const ProjectDetail: React.FC = () => {
   const [panOrigin, setPanOrigin] = useState({ x: 0, y: 0 });
 
   const project = projects.find(p => p.id === id);
+  const projectTitle = project ? t(project.title) : '';
+  const projectDescription = project ? t(project.description) : '';
+  const projectMarkdown = project ? t(project.markdownContent) : '';
   const hasSteps = !!project?.steps?.length;
   const showFloatingStepsNav = project?.projectType === 'MEP' && hasSteps;
 
@@ -167,8 +169,8 @@ const ProjectDetail: React.FC = () => {
       : [project.image];
     
     const shareOnSocial = (platform: string) => {
-      const title = encodeURIComponent(project.title);
-      const description = encodeURIComponent(project.description);
+      const title = encodeURIComponent(projectTitle);
+      const description = encodeURIComponent(projectDescription);
       const url = encodeURIComponent(projectUrl);
 
       const shareLinks: { [key: string]: string } = {
@@ -204,10 +206,10 @@ const ProjectDetail: React.FC = () => {
         
         <div className="flex flex-col justify-center">
           <Badge variant="secondary" className="w-fit mb-4">
-            {project.category}
+            {t(project.category)}
           </Badge>
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">{project.title}</h1>
-          <p className="text-muted-foreground mb-6">{project.description}</p>
+          <h1 className="text-3xl md:text-4xl font-bold mb-4">{projectTitle}</h1>
+          <p className="text-muted-foreground mb-6">{projectDescription}</p>
           
           {/* Enhanced Skills Tags */}
           <div className="mb-6">
@@ -289,7 +291,7 @@ const ProjectDetail: React.FC = () => {
   };
 
   const renderMarkdownSection = () => {
-    if (!project.markdownContent) return null;
+    if (!projectMarkdown) return null;
     return (
       <section key="markdown" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">Project Details</h2>
@@ -309,7 +311,7 @@ const ProjectDetail: React.FC = () => {
               a: ({ href, children }) => <a href={href} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>,
             }}
           >
-            {project.markdownContent}
+            {projectMarkdown}
           </ReactMarkdown>
         </div>
       </section>
@@ -391,7 +393,9 @@ const ProjectDetail: React.FC = () => {
         <div className="space-y-6">
           {project.steps.map((step, idx) => (
             (() => {
-              const stepIsRTL = containsArabic(step.title) || containsArabic(step.description);
+              const stepTitle = t(step.title);
+              const stepDescription = t(step.description);
+              const stepIsRTL = containsArabic(stepTitle) || containsArabic(stepDescription);
 
               return (
             <div
@@ -407,10 +411,10 @@ const ProjectDetail: React.FC = () => {
                   </div>
                 </div>
                 <div className={`flex-1 min-w-0 ${stepIsRTL ? 'text-right' : 'text-left'}`} dir={stepIsRTL ? 'rtl' : 'ltr'}>
-                  {step.title && (
-                    <h3 className="text-lg font-semibold truncate">{step.title}</h3>
+                  {stepTitle && (
+                    <h3 className="text-lg font-semibold truncate">{stepTitle}</h3>
                   )}
-                  {step.title && step.description && (
+                  {stepTitle && stepDescription && (
                     <p className="text-sm text-muted-foreground line-clamp-1">Step {idx + 1} of {project.steps.length}</p>
                   )}
                 </div>
@@ -423,11 +427,11 @@ const ProjectDetail: React.FC = () => {
                   <div className={`w-full md:w-[70%] mx-auto rounded-lg overflow-hidden bg-muted group relative ${stepIsRTL ? 'md:order-1' : 'md:order-2'}`}>
                     <img 
                       src={step.image} 
-                      alt={step.title || step.description || `Step ${idx + 1}`} 
+                      alt={stepTitle || stepDescription || `Step ${idx + 1}`} 
                       className="w-full h-auto object-cover cursor-zoom-in" 
                       style={{ minHeight: '200px' }}
                       onClick={() => {
-                        setZoomImage({ src: step.image, alt: step.title || step.description || `Step ${idx + 1}` });
+                        setZoomImage({ src: step.image, alt: stepTitle || stepDescription || `Step ${idx + 1}` });
                         setZoomScale(1);
                         setZoomPan({ x: 0, y: 0 });
                       }}
@@ -435,7 +439,7 @@ const ProjectDetail: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setZoomImage({ src: step.image, alt: step.title || step.description || `Step ${idx + 1}` });
+                        setZoomImage({ src: step.image, alt: stepTitle || stepDescription || `Step ${idx + 1}` });
                         setZoomScale(1);
                         setZoomPan({ x: 0, y: 0 });
                       }}
@@ -450,13 +454,13 @@ const ProjectDetail: React.FC = () => {
                 ) : null}
 
                 {/* Description */}
-                {(step.title || step.description) ? (
+                {(stepTitle || stepDescription) ? (
                   <div
-                    className={`leading-relaxed text-muted-foreground ${stepIsRTL ? 'md:order-2 md:text-right' : 'md:order-1 md:text-left'} ${!step.title ? 'mt-0' : 'mt-3 md:mt-0'}`}
+                    className={`leading-relaxed text-muted-foreground ${stepIsRTL ? 'md:order-2 md:text-right' : 'md:order-1 md:text-left'} ${!stepTitle ? 'mt-0' : 'mt-3 md:mt-0'}`}
                     dir={stepIsRTL ? 'rtl' : 'ltr'}
                   >
-                    {step.title ? <h3 className="text-lg font-semibold text-foreground mb-2">{step.title}</h3> : null}
-                    <p>{step.description}</p>
+                    {stepTitle ? <h3 className="text-lg font-semibold text-foreground mb-2">{stepTitle}</h3> : null}
+                    <p>{stepDescription}</p>
                   </div>
                 ) : null}
               </div>
@@ -562,7 +566,7 @@ const ProjectDetail: React.FC = () => {
                   }`}
                 >
                   <span className="font-semibold mr-2">{idx + 1}.</span>
-                  {step.title || `Step ${idx + 1}`}
+                  {t(step.title) || `Step ${idx + 1}`}
                 </button>
               ))}
             </div>

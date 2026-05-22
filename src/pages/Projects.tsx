@@ -7,7 +7,7 @@ import ProjectCard from '@/components/ProjectCard';
 const Projects: React.FC = () => {
   const { projects } = useProjects();
   const { settings } = useSiteSettings();
-  const { t } = useLanguage();
+  const { t, tDual } = useLanguage();
   const [activeType, setActiveType] = useState<ProjectType>('MEP');
   const [activeSubCategory, setActiveSubCategory] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
@@ -71,13 +71,13 @@ const Projects: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16 animate-slide-up">
             <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-              {t('My Work')}
+              {tDual('My Work', 'أعمالي')}
             </span>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              {t('Featured')} <span className="gradient-text">{t('Projects')}</span>
+              {tDual('Featured', 'المميزة')} <span className="gradient-text">{tDual('Projects', 'المشاريع')}</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              {t('A collection of my data analysis and machine learning projects, showcasing my expertise in turning data into actionable insights.')}
+              {tDual('A collection of my data analysis and machine learning projects, showcasing my expertise in turning data into actionable insights.', 'مجموعة من مشاريعي في تحليل البيانات وتعلم الآلة، وتوضح قدرتي على تحويل البيانات إلى رؤى قابلة للتنفيذ.')}
             </p>
           </div>
 
@@ -95,7 +95,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              🤖 {t('ML Projects')}
+              🤖 {tDual('ML Projects', 'مشاريع تعلم الآلة')}
             </button>
             <button
               onClick={() => { 
@@ -109,7 +109,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              📊 {t('Data Analysis')}
+              📊 {tDual('Data Analysis', 'تحليل البيانات')}
             </button>
             <button
               onClick={() => { 
@@ -123,7 +123,7 @@ const Projects: React.FC = () => {
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
-              🧭 {t('MEP Projects')}
+              🧭 {tDual('MEP Projects', 'مشاريع MEP')}
             </button>
           </div>
 
@@ -138,7 +138,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ {t('All Types')}
+                ✨ {tDual('All Types', 'كل الأنواع')}
               </button>
               {availableSubCategories.map(subCat => (
                 <button
@@ -167,7 +167,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ {t('All Categories')}
+                ✨ {tDual('All Categories', 'كل الفئات')}
               </button>
               {availableCategories.map(cat => (
                 <button
@@ -196,7 +196,7 @@ const Projects: React.FC = () => {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                ✨ {t('All Categories')}
+                ✨ {tDual('All Categories', 'كل الفئات')}
               </button>
               {availableMEPCategories.map(cat => (
                 <button
@@ -229,7 +229,7 @@ const Projects: React.FC = () => {
 
           {filteredProjects.length === 0 && (
             <div className="text-center py-16">
-              <p className="text-muted-foreground">{t('No projects found in this category.')}</p>
+              <p className="text-muted-foreground">{tDual('No projects found in this category.', 'لا توجد مشاريع في هذه الفئة.')}</p>
             </div>
           )}
         </div>

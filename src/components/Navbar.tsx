@@ -22,7 +22,7 @@ const PROGRESS_INTERVAL_MS = 100;
 
 const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { incrementHome, incrementProjects, state } = useSecretAccess();
   const { settings } = useSiteSettings();
   const location = useLocation();
@@ -90,17 +90,25 @@ const Navbar: React.FC = () => {
 
   // Get initials from owner name for fallback
   const getInitials = () => {
-    const parts = settings.ownerName.split(' ');
+    const parts = t(settings.ownerName).split(' ');
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}.`.toUpperCase();
     }
     return parts[0]?.substring(0, 2).toUpperCase() || 'OM';
   };
 
+  const isNavActive = (path: string) => {
+    if (path === '/projects') {
+      return location.pathname === '/projects' || location.pathname.startsWith('/projects/');
+    }
+
+    return location.pathname === path;
+  };
+
   return (
-    <nav className="fixed top-4 inset-x-0 z-50 px-4 md:px-6">
-      <div className="mx-auto w-full max-w-6xl rounded-full border border-border/60 bg-background/75 backdrop-blur-2xl shadow-[0_12px_50px_-22px_hsl(var(--primary))]">
-        <div className="flex items-center justify-between h-16 px-4 md:px-6">
+    <nav className="fixed top-3 inset-x-0 z-50 px-3 md:px-6">
+      <div className="mx-auto w-full max-w-6xl rounded-2xl md:rounded-full border border-border/60 bg-background/80 backdrop-blur-2xl shadow-[0_12px_50px_-22px_hsl(var(--primary))]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 md:h-16 md:px-6 md:py-0">
           <Link 
             to="/" 
             onClick={() => handleNavClick('/')}
@@ -109,7 +117,7 @@ const Navbar: React.FC = () => {
             {settings.logoUrl ? (
               <img 
                 src={settings.logoUrl} 
-                alt={settings.ownerName} 
+                alt={t(settings.ownerName)} 
                 className="h-8 md:h-10 w-auto object-contain"
               />
             ) : (
@@ -127,7 +135,7 @@ const Navbar: React.FC = () => {
                 to={item.path}
                 onClick={() => handleNavClick(item.path)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                  location.pathname === item.path 
+                  isNavActive(item.path) 
                     ? 'bg-primary text-primary-foreground shadow-sm' 
                     : 'text-muted-foreground hover:text-primary hover:bg-background/70'
                 }`}
@@ -140,7 +148,7 @@ const Navbar: React.FC = () => {
               <Link
                 to="/admin"
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1 ${
-                  location.pathname === '/admin' 
+                  isNavActive('/admin') 
                     ? 'bg-primary text-primary-foreground shadow-sm' 
                     : 'text-muted-foreground hover:text-primary hover:bg-background/70'
                 }`}
@@ -151,7 +159,7 @@ const Navbar: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 rounded-full bg-secondary/50 p-1">
+          <div className="flex items-center gap-2 rounded-2xl bg-secondary/50 p-1 md:rounded-full">
             <Button
               variant="ghost"
               size="sm"
@@ -193,7 +201,7 @@ const Navbar: React.FC = () => {
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="md:hidden rounded-xl"
               onClick={() => setIsOpen(!isOpen)}
             >
               {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -203,14 +211,14 @@ const Navbar: React.FC = () => {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="md:hidden mx-3 mb-3 mt-1 rounded-2xl border border-border/50 bg-background/95 p-3 animate-fade-in">
+          <div className="md:hidden mx-3 mb-3 mt-1 rounded-2xl border border-border/50 bg-background/95 p-3 animate-fade-in shadow-lg">
             {navItems.map(item => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => handleNavClick(item.path)}
                 className={`block py-2.5 px-3 rounded-xl text-sm font-medium transition-colors ${
-                  location.pathname === item.path 
+                  isNavActive(item.path) 
                     ? 'bg-primary text-primary-foreground' 
                     : 'text-muted-foreground hover:text-primary hover:bg-secondary/60'
                 }`}
@@ -224,7 +232,7 @@ const Navbar: React.FC = () => {
                 to="/admin"
                 onClick={() => setIsOpen(false)}
                 className={`block py-2.5 px-3 rounded-xl text-sm font-medium transition-colors flex items-center gap-1 ${
-                  location.pathname === '/admin' 
+                  isNavActive('/admin') 
                     ? 'bg-primary text-primary-foreground' 
                     : 'text-muted-foreground hover:text-primary hover:bg-secondary/60'
                 }`}
