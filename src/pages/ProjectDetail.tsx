@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, Github, ExternalLink, FileText, Linkedin, Twitter, Mail, Copy, Check, X, ZoomIn } from 'lucide-react';
@@ -9,6 +9,27 @@ import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
 import { useLanguage } from '@/contexts/LanguageContext';
 import LocalizedText from '@/components/LocalizedText';
+
+const getSafeExternalUrl = (value?: string): string | null => {
+  if (!value) return null;
+
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+};
+
+const extractSafeIframeSrc = (rawHtml?: string): string | null => {
+  if (!rawHtml) return null;
+  const srcMatch = rawHtml.match(/<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i);
+  return getSafeExternalUrl(srcMatch?.[2]);
+};
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -125,43 +146,10 @@ const ProjectDetail: React.FC = () => {
     return url;
   };
 
-  // Section components
-  const TableauEmbed: React.FC<{ rawHtml: string }> = ({ rawHtml }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-      if (containerRef.current && rawHtml) {
-        // Clear previous content
-        containerRef.current.innerHTML = '';
-
-        // Create a temporary div to parse the HTML
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = rawHtml;
-
-        // Move all children to the container
-        while (tempDiv.firstChild) {
-          containerRef.current.appendChild(tempDiv.firstChild);
-        }
-
-        // Execute scripts
-        const scripts = containerRef.current.querySelectorAll('script');
-        scripts.forEach(script => {
-          const newScript = document.createElement('script');
-          if (script.src) {
-            newScript.src = script.src;
-          } else {
-            newScript.textContent = script.textContent;
-          }
-          script.parentNode?.replaceChild(newScript, script);
-        });
-      }
-    }, [rawHtml]);
-
-    return <div ref={containerRef} className="w-full" style={{ minHeight: '600px' }} />;
-  };
-
   const renderHeroSection = () => {
     const projectUrl = `${window.location.origin}/projects/${project.id}`;
+    const safeGithubUrl = getSafeExternalUrl(project.github);
+    const safeProjectLink = getSafeExternalUrl(project.link);
     const heroMedia = project.gallery && project.gallery.length > 0
       ? [project.image, ...project.gallery.filter((img) => img !== project.image)]
       : [project.image];
@@ -223,17 +211,17 @@ const ProjectDetail: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="flex flex-wrap gap-3 mb-6">
-            {project.github && (
+            {safeGithubUrl && (
               <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
-                <a href={project.github} target="_blank" rel="noopener noreferrer">
+                <a href={safeGithubUrl} target="_blank" rel="noopener noreferrer">
                   <Github className="mr-2 h-4 w-4" />
                   Code
                 </a>
               </Button>
             )}
-            {project.link && (
+            {safeProjectLink && (
               <Button className="glow-effect" asChild>
-                <a href={project.link} target="_blank" rel="noopener noreferrer">
+                <a href={safeProjectLink} target="_blank" rel="noopener noreferrer">
                   <FileText className="mr-2 h-4 w-4" />
                   View Report
                 </a>
@@ -306,7 +294,11 @@ const ProjectDetail: React.FC = () => {
               code: ({ children }) => <code className="px-2 py-1 rounded bg-secondary text-primary font-mono text-sm">{children}</code>,
               pre: ({ children }) => <pre className="p-4 rounded-lg bg-secondary overflow-x-auto mb-4">{children}</pre>,
               blockquote: ({ children }) => <blockquote className="border-l-4 border-primary pl-4 italic text-muted-foreground mb-4">{children}</blockquote>,
-              a: ({ href, children }) => <a href={href} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>,
+              a: ({ href, children }) => {
+                const safeHref = getSafeExternalUrl(href);
+                if (!safeHref) return <span className="text-muted-foreground">{children}</span>;
+                return <a href={safeHref} className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>;
+              },
             }}
           >
             {project.markdownContent}
@@ -327,48 +319,48 @@ const ProjectDetail: React.FC = () => {
       <section key="embeds" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">Dashboard & Reports</h2>
         <div className="space-y-8">
-          {enabledEmbeds.map((embed, index) => (
-            <div key={index} className="card-elevated overflow-hidden">
-              {embed.title && (
-                <div className="p-4 border-b border-border flex items-center justify-between">
-                  <h3 className="font-semibold">{embed.title}</h3>
-                  {embed.url && (
-                    <a 
-                      href={embed.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline text-sm flex items-center gap-1"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      Open in new tab
-                    </a>
-                  )}
-                </div>
-              )}
-              <div className="relative" style={{ minHeight: '400px' }}>
-                {embed.rawHtml ? (
-                  // For Tableau or other HTML+script embeds, render with script execution
-                  embed.type === 'tableau' ?
-                    <TableauEmbed rawHtml={embed.rawHtml} /> :
-                    <div
-                      className="w-full"
-                      style={{ minHeight: '600px' }}
-                      dangerouslySetInnerHTML={{ __html: embed.rawHtml }}
-                    />
-                ) : (
-                  // Standard iframe embed (Power BI, etc.)
-                  <div className="aspect-video">
-                    <iframe
-                      src={getEmbedUrl(embed.url, embed.type)}
-                      title={embed.title || `Embed ${index + 1}`}
-                      className="w-full h-full border-0"
-                      allowFullScreen
-                    />
+          {enabledEmbeds.map((embed, index) => {
+            const safeEmbedUrl = getSafeExternalUrl(embed.url);
+            const safeRawIframeUrl = extractSafeIframeSrc(embed.rawHtml);
+            const safeRenderUrl = safeEmbedUrl || safeRawIframeUrl;
+
+            return (
+              <div key={index} className="card-elevated overflow-hidden">
+                {embed.title && (
+                  <div className="p-4 border-b border-border flex items-center justify-between">
+                    <h3 className="font-semibold">{embed.title}</h3>
+                    {safeRenderUrl && (
+                      <a 
+                        href={safeRenderUrl} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline text-sm flex items-center gap-1"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        Open in new tab
+                      </a>
+                    )}
                   </div>
                 )}
+                <div className="relative" style={{ minHeight: '400px' }}>
+                  {safeRenderUrl ? (
+                    <div className="aspect-video">
+                      <iframe
+                        src={getEmbedUrl(safeRenderUrl, embed.type)}
+                        title={embed.title || `Embed ${index + 1}`}
+                        className="w-full h-full border-0"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : (
+                    <div className="p-4 text-sm text-muted-foreground">
+                      Unsupported or unsafe embed blocked for security.
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     );
@@ -481,7 +473,8 @@ const ProjectDetail: React.FC = () => {
   };
 
   const renderModelDemoSection = () => {
-    if (!project.modelDemoUrl) return null;
+    const safeModelDemoUrl = getSafeExternalUrl(project.modelDemoUrl);
+    if (!safeModelDemoUrl) return null;
     return (
       <section key="model-demo" className="mb-12">
         <h2 className="text-2xl font-bold mb-6">🤖 Try the Model</h2>
@@ -489,7 +482,7 @@ const ProjectDetail: React.FC = () => {
           <div className="p-4 border-b border-border flex items-center justify-between">
             <h3 className="font-semibold">Live Model Demo</h3>
             <a 
-              href={project.modelDemoUrl} 
+              href={safeModelDemoUrl} 
               target="_blank" 
               rel="noopener noreferrer"
               className="text-primary hover:underline text-sm flex items-center gap-1"
@@ -500,7 +493,7 @@ const ProjectDetail: React.FC = () => {
           </div>
           <div className="relative" style={{ minHeight: '600px' }}>
             <iframe
-              src={project.modelDemoUrl}
+              src={safeModelDemoUrl}
               title="Model Demo"
               className="w-full border-0"
               style={{ height: '700px' }}

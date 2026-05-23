@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 
 type Language = 'en' | 'ar';
+const MYMEMORY_ERROR_PATTERN =
+  /no query specified|example request|get\?q=hello&langpair=en\|it|invalid language pair|quota/i;
 
 export interface LocalizedValue {
   en: string;
@@ -37,6 +39,22 @@ const saveCache = (cache: Record<string, string>) => {
   }
 };
 
+export const sanitizeTranslationResult = (
+  source: string,
+  translated: string,
+  target: Language
+): string | null => {
+  const normalizedSource = source.trim();
+  const normalizedTranslated = translated.trim();
+
+  if (!normalizedSource || !normalizedTranslated) return null;
+  if (MYMEMORY_ERROR_PATTERN.test(normalizedTranslated)) return null;
+  if (/[<>]/.test(normalizedTranslated)) return null;
+  if (target === 'ar' && !/[\u0600-\u06FF]/.test(normalizedTranslated)) return null;
+
+  return normalizedTranslated;
+};
+
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>('en');
   const cacheRef = useRef<Record<string, string>>(loadCache());
@@ -63,16 +81,23 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const requestTranslation = useCallback((source: string, target: Language) => {
-    const key = `${target}:${source}`;
+    const normalizedSource = source.trim();
+    if (!normalizedSource) return;
+
+    const key = `${target}:${normalizedSource}`;
     if (cacheRef.current[key] !== undefined) return;
     if (pendingRef.current.has(key)) return;
     pendingRef.current.add(key);
 
     const langpair = target === 'ar' ? 'en|ar' : 'ar|en';
-    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`)
+    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(normalizedSource)}&langpair=${langpair}`)
       .then((r) => r.json())
       .then((data) => {
-        const translated = (data?.responseData?.translatedText || '').trim();
+        const translated = sanitizeTranslationResult(
+          normalizedSource,
+          data?.responseData?.translatedText || '',
+          target
+        );
         if (translated) {
           cacheRef.current[key] = translated;
           saveCache(cacheRef.current);

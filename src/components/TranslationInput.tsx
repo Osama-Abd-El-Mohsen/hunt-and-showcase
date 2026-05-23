@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { parseLocalized, serializeLocalized } from '@/contexts/LanguageContext';
+import { parseLocalized, sanitizeTranslationResult, serializeLocalized } from '@/contexts/LanguageContext';
 
 interface TranslationInputProps {
   value: string;
@@ -77,8 +77,13 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
       return;
     }
 
-    const source = missingArabic ? enText : arText;
+    const source = (missingArabic ? enText : arText).trim();
     const langpair = missingArabic ? 'en|ar' : 'ar|en';
+    const targetLanguage = missingArabic ? 'ar' : 'en';
+
+    if (!source) {
+      return;
+    }
 
     try {
       setIsTranslating(true);
@@ -86,7 +91,11 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
         `https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`
       );
       const data = await response.json();
-      const translated = (data?.responseData?.translatedText || '').trim();
+      const translated = sanitizeTranslationResult(
+        source,
+        data?.responseData?.translatedText || '',
+        targetLanguage
+      );
 
       if (!translated) {
         return;
