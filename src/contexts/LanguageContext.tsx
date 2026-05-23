@@ -22,6 +22,20 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 // Translation cache (persisted in localStorage) — key: `${target}:${source}` => translated text
 const CACHE_KEY = 'auto_translation_cache_v1';
+const BLOCKED_TRANSLATION_PATTERNS = [
+  /no query specified/i,
+  /example request:\s*get\?q=/i,
+  /\b(?:porn|porno|xxx|nude|sex\s*video|adult\s*video)\b/i,
+];
+
+export const sanitizeTranslationResult = (value: unknown): string => {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (BLOCKED_TRANSLATION_PATTERNS.some((pattern) => pattern.test(trimmed))) return '';
+  return trimmed;
+};
+
 const loadCache = (): Record<string, string> => {
   try {
     return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
@@ -63,16 +77,19 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [language]);
 
   const requestTranslation = useCallback((source: string, target: Language) => {
-    const key = `${target}:${source}`;
+    const sourceText = source.trim();
+    if (!sourceText) return;
+
+    const key = `${target}:${sourceText}`;
     if (cacheRef.current[key] !== undefined) return;
     if (pendingRef.current.has(key)) return;
     pendingRef.current.add(key);
 
     const langpair = target === 'ar' ? 'en|ar' : 'ar|en';
-    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`)
+    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(sourceText)}&langpair=${langpair}`)
       .then((r) => r.json())
       .then((data) => {
-        const translated = (data?.responseData?.translatedText || '').trim();
+        const translated = sanitizeTranslationResult(data?.responseData?.translatedText);
         if (translated) {
           cacheRef.current[key] = translated;
           saveCache(cacheRef.current);
@@ -105,7 +122,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const key = `${language}:${other}`;
         const cached = cacheRef.current[key];
         if (cached) {
-          return { text: cached, autoTranslated: true };
+          const safeCached = sanitizeTranslationResult(cached);
+          if (safeCached) {
+            return { text: safeCached, autoTranslated: true };
+          }
+          delete cacheRef.current[key];
+          saveCache(cacheRef.current);
         }
         requestTranslation(other, language);
         // Fallback to the other language while translation loads
