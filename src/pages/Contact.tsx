@@ -15,7 +15,7 @@ const Contact: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16 animate-slide-up">
             <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-              {tDual('Get in Touch', 'تواصل معي')}
+              {t(settings.widgetTitles['get-in-touch'])}
             </span>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
               {tDual("Let's", 'لن')} <span className="gradient-text">{tDual('Connect', 'نتواصل')}</span>
@@ -26,8 +26,7 @@ const Contact: React.FC = () => {
           </div>
 
           <div className="max-w-2xl mx-auto animate-slide-up">
-            <h2 className="text-2xl font-bold mb-6 text-center">Contact Information</h2>
-            <h2 className="text-2xl font-bold mb-6 text-center">{tDual('Contact Information', 'معلومات التواصل')}</h2>
+            <h2 className="text-2xl font-bold mb-6 text-center">{t(settings.widgetTitles['contact-information'])}</h2>
             <p className="text-muted-foreground mb-8 text-center">
               {tDual('Feel free to reach out through any of these channels. I typically respond within 24 hours.', 'تواصل عبر أي من هذه القنوات، وعادة أرد خلال 24 ساعة.')}
             </p>
@@ -77,7 +76,7 @@ const Contact: React.FC = () => {
             </div>
 
             <div className="text-center">
-              <h3 className="font-semibold mb-4">{tDual('Follow Me', 'تابعني')}</h3>
+              <h3 className="font-semibold mb-4">{t(settings.widgetTitles['follow-me'])}</h3>
               <div className="flex justify-center gap-3">
                 {settings.contactInfo.linkedin && settings.contactInfo.linkedin !== '#' && (
                   <a 

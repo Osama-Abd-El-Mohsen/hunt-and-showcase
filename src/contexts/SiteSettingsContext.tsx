@@ -97,9 +97,41 @@ const defaultCertifications: Certification[] = [
 export interface WidgetTitles {
   'projects-carousel': string;
   'skills-preview': string;
+  'skills-technologies': string;
   'about-section': string;
   'contact-section': string;
+  'hero-get-in-touch': string;
+  'featured-projects': string;
+  'get-in-touch': string;
+  'contact-information': string;
+  'about-me': string;
+  'skills-expertise': string;
+  'view-all-projects': string;
+  'my-work': string;
+  'featured': string;
+  'projects': string;
+  'ml-projects': string;
+  'data-analysis': string;
+  'mep-projects': string;
+  'all-types': string;
+  'all-categories': string;
+  'no-projects-found': string;
+  'follow-me': string;
+  'experience-education': string;
+  'my-values': string;
+  'years-experience': string;
+  'years-of-experience': string;
+  'project-details': string;
+  'dashboard-reports': string;
+  'project-steps': string;
+  'try-the-model': string;
+  'live-model-demo': string;
+  'view-full-project': string;
+  'code': string;
+  'view-report': string;
 }
+
+const localized = (en: string, ar: string) => JSON.stringify({ en, ar });
 
 const defaultSettings: SiteSettings = {
   ownerName: 'Osama Mohamed Abd El Mohsen',
@@ -176,16 +208,49 @@ const defaultSettings: SiteSettings = {
   footerTagline: '',
   homeWidgetOrder: ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'],
   widgetTitles: {
-    'projects-carousel': 'Featured Projects',
-    'skills-preview': 'Skills & Expertise',
-    'about-section': 'About Me',
-    'contact-section': 'Get In Touch',
+    'projects-carousel': localized('Featured Projects', 'المشاريع المميزة'),
+    'skills-preview': localized('Skills & Expertise', 'المهارات والخبرة'),
+    'skills-technologies': localized('Skills & Technologies', 'المهارات والتقنيات'),
+    'about-section': localized('About Me', 'عني'),
+    'contact-section': localized('Get In Touch', 'تواصل معي'),
+    'hero-get-in-touch': localized('Get In Touch', 'تواصل معي'),
+    'featured-projects': localized('Featured Projects', 'المشاريع المميزة'),
+    'get-in-touch': localized('Get In Touch', 'تواصل معي'),
+    'contact-information': localized('Contact Information', 'معلومات التواصل'),
+    'about-me': localized('About Me', 'عني'),
+    'skills-expertise': localized('Skills & Expertise', 'المهارات والخبرة'),
+    'view-all-projects': localized('View All Projects', 'عرض جميع المشاريع'),
+    'my-work': localized('My Work', 'أعمالي'),
+    'featured': localized('Featured', 'المشاريع المميزة'),
+    'projects': localized('Projects', 'المشاريع'),
+    'ml-projects': localized('ML Projects', 'مشاريع تعلم الآلة'),
+    'data-analysis': localized('Data Analysis', 'تحليل البيانات'),
+    'mep-projects': localized('MEP Projects', 'مشاريع MEP'),
+    'all-types': localized('All Types', 'كل الأنواع'),
+    'all-categories': localized('All Categories', 'كل الفئات'),
+    'no-projects-found': localized('No projects found in this category.', 'لا توجد مشاريع في هذه الفئة.'),
+    'follow-me': localized('Follow Me', 'تابعني'),
+    'experience-education': localized('Experience & Education', 'الخبرة والتعليم'),
+    'my-values': localized('My Values', 'قيمي'),
+    'years-experience': localized('Years Experience', 'سنوات خبرة'),
+    'years-of-experience': localized('Years of Experience', 'سنوات الخبرة'),
+    'project-details': localized('Project Details', 'تفاصيل المشروع'),
+    'dashboard-reports': localized('Dashboard & Reports', 'لوحات المعلومات والتقارير'),
+    'project-steps': localized('Project Steps', 'خطوات المشروع'),
+    'try-the-model': localized('Try the Model', 'جرّب النموذج'),
+    'live-model-demo': localized('Live Model Demo', 'عرض حي للنموذج'),
+    'view-full-project': localized('View Full Project', 'عرض المشروع الكامل'),
+    'code': localized('Code', 'الكود'),
+    'view-report': localized('View Report', 'عرض التقرير'),
   },
 };
 // Helpers to convert between DB row and SiteSettings
 function rowToSettings(row: Record<string, unknown>): SiteSettings {
   const skills = row.skills as Skill[] | null;
   const certifications = row.certifications as Certification[] | null;
+  const projectSubCategories = row.project_sub_categories;
+  const widgetTitles = row.widget_titles;
+  const projectTypeTemplates = row.project_type_templates;
   
   return {
     id: row.id as string,
@@ -197,7 +262,7 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     // Merge DB-provided subcategories with defaults to ensure new types like MEP are present
     projectSubCategories: {
       ...defaultSettings.projectSubCategories,
-      ...(row.project_sub_categories as Record<string, string[]>)
+      ...(projectSubCategories && typeof projectSubCategories === 'object' ? projectSubCategories as Record<string, string[]> : {})
     },
     contactInfo: {
       email: (row.contact_email as string) || defaultSettings.contactInfo.email,
@@ -225,8 +290,13 @@ function rowToSettings(row: Record<string, unknown>): SiteSettings {
     certifications: certifications && certifications.length > 0 ? certifications : defaultCertifications,
     footerTagline: (row.footer_tagline as string) || '',
     homeWidgetOrder: (row.home_widget_order as string[]) || defaultSettings.homeWidgetOrder,
-    widgetTitles: (row.widget_titles as WidgetTitles) || defaultSettings.widgetTitles,
-    projectTypeTemplates: (row.project_type_templates as Record<string, string[]>) || defaultSettings.projectTypeTemplates,
+    widgetTitles: {
+      ...defaultSettings.widgetTitles,
+      ...(widgetTitles && typeof widgetTitles === 'object' ? widgetTitles as Record<string, string> : {}),
+    },
+    projectTypeTemplates: (projectTypeTemplates && typeof projectTypeTemplates === 'object'
+      ? projectTypeTemplates as Record<string, string[]>
+      : defaultSettings.projectTypeTemplates),
   };
 }
 

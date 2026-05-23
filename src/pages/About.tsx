@@ -21,8 +21,7 @@ const About: React.FC = () => {
                 {t(settings.aboutContent.tagline)}
               </span>
               <h1 className="text-4xl md:text-5xl font-bold mb-6">
-                {t(settings.aboutContent.title).split(' ').slice(0, 2).join(' ')}{' '}
-                <span className="gradient-text">{t(settings.aboutContent.title).split(' ').slice(2).join(' ')}</span>
+                {t(settings.widgetTitles['about-me'])}
               </h1>
               <p className="text-lg text-muted-foreground mb-6">
                 {tDual("I'm", 'أنا')} {t(settings.ownerName)}, {t(settings.aboutContent.description)}
@@ -42,7 +41,7 @@ const About: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Calendar className="h-4 w-4 text-primary" />
-                    {t(settings.aboutContent.experience)} {tDual('Years Experience', 'سنوات خبرة')}
+                    {t(settings.aboutContent.experience)} {t(settings.widgetTitles['years-experience'])}
                 </div>
               </div>
 
@@ -81,7 +80,7 @@ const About: React.FC = () => {
       {/* Experience Section */}
       <section className="py-20 bg-card border-y border-border/50">
         <div className="container mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-bold mb-12 text-center">{tDual('Experience & Education', 'الخبرة والتعليم')}</h2>
+          <h2 className="text-3xl font-bold mb-12 text-center">{t(settings.widgetTitles['experience-education'])}</h2>
           
           <div className="max-w-3xl mx-auto space-y-8">
             {settings.aboutContent.experienceItems.map((item, index) => (
@@ -105,7 +104,7 @@ const About: React.FC = () => {
       {/* Values Section */}
       <section className="py-20 md:py-32">
         <div className="container mx-auto px-4 md:px-6">
-          <h2 className="text-3xl font-bold mb-12 text-center">{tDual('My Values', 'قيمي')}</h2>
+          <h2 className="text-3xl font-bold mb-12 text-center">{t(settings.widgetTitles['my-values'])}</h2>
           
           <div className="grid md:grid-cols-3 gap-8">
             {[

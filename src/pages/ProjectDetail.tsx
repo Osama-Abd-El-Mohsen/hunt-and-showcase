@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, Github, ExternalLink, FileText, Linkedin, Twitter, Mail, Copy, Check, X, ZoomIn } from 'lucide-react';
@@ -8,12 +8,54 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+
+const TRUSTED_EMBED_SCRIPT_HOSTS = ['tableau.com', 'public.tableau.com', 'tableauusercontent.com'];
+
+const sanitizeEmbedHtml = (rawHtml: string, allowScripts: boolean) => {
+  const parser = new DOMParser();
+  const document = parser.parseFromString(rawHtml, 'text/html');
+
+  document.querySelectorAll('script').forEach(script => {
+    const src = script.getAttribute('src');
+
+    if (!allowScripts) {
+      script.remove();
+      return;
+    }
+
+    if (src && !TRUSTED_EMBED_SCRIPT_HOSTS.some(host => src.includes(host))) {
+      script.remove();
+    }
+  });
+
+  document.querySelectorAll('*').forEach(element => {
+    Array.from(element.attributes).forEach(attribute => {
+      const attributeName = attribute.name.toLowerCase();
+      const attributeValue = attribute.value.trim();
+
+      if (attributeName.startsWith('on')) {
+        element.removeAttribute(attribute.name);
+      }
+
+      if (
+        (attributeName === 'href' || attributeName === 'src' || attributeName === 'xlink:href') &&
+        /^javascript:/i.test(attributeValue)
+      ) {
+        element.removeAttribute(attribute.name);
+      }
+    });
+  });
+
+  return document.body.innerHTML;
+};
 
 const ProjectDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { projects, loading } = useProjects();
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
   const [copied, setCopied] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
@@ -29,34 +71,56 @@ const ProjectDetail: React.FC = () => {
   const projectMarkdown = project ? t(project.markdownContent) : '';
   const hasSteps = !!project?.steps?.length;
   const showFloatingStepsNav = project?.projectType === 'MEP' && hasSteps;
+  const baseSectionOrder = useMemo<ProjectSectionType[]>(
+    () => project?.sectionOrder || ['hero', 'markdown', 'embeds', 'gallery'],
+    [project?.sectionOrder]
+  );
+  const sectionOrder = useMemo<ProjectSectionType[]>(
+    () => baseSectionOrder.filter(section => section !== 'beforeAfter'),
+    [baseSectionOrder]
+  );
+  const heroMedia = useMemo(() => {
+    if (!project) return [];
+
+    return project.gallery && project.gallery.length > 0
+      ? [project.image, ...project.gallery.filter((img) => img !== project.image)]
+      : [project.image];
+  }, [project]);
 
   useEffect(() => {
     if (!project || !showFloatingStepsNav || !project.steps?.length) return;
 
-    const observers: IntersectionObserver[] = [];
+    const observer = new IntersectionObserver(
+      entries => {
+        const visibleEntry = entries.find(entry => entry.isIntersecting);
 
-    project.steps.forEach((_, idx) => {
-      const el = document.getElementById(`step-${idx + 1}`);
-      if (!el) return;
+        if (!visibleEntry) {
+          return;
+        }
 
-      const observer = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting) {
-              setActiveStepIndex(idx);
-            }
-          });
-        },
-        { threshold: 0.5 }
-      );
+        const indexAttr = visibleEntry.target.getAttribute('data-step-index');
+        if (!indexAttr) {
+          return;
+        }
 
+        const nextIndex = Number(indexAttr);
+        if (!Number.isNaN(nextIndex)) {
+          setActiveStepIndex(nextIndex);
+        }
+      },
+      { threshold: 0.5 }
+    );
+
+    const elements = project.steps
+      .map((_, idx) => document.getElementById(`step-${idx + 1}`))
+      .filter((el): el is HTMLElement => !!el);
+
+    elements.forEach((el, idx) => {
+      el.setAttribute('data-step-index', String(idx));
       observer.observe(el);
-      observers.push(observer);
     });
 
-    return () => {
-      observers.forEach(observer => observer.disconnect());
-    };
+    return () => observer.disconnect();
   }, [project, showFloatingStepsNav]);
 
   useEffect(() => {
@@ -110,9 +174,6 @@ const ProjectDetail: React.FC = () => {
     );
   }
 
-  const baseSectionOrder: ProjectSectionType[] = project.sectionOrder || ['hero', 'markdown', 'embeds', 'gallery'];
-  const sectionOrder: ProjectSectionType[] = baseSectionOrder.filter(section => section !== 'beforeAfter');
-
   // Helper to get embed URL with proper formatting
   const getEmbedUrl = (url: string, type?: string): string => {
     // For Power BI
@@ -132,13 +193,15 @@ const ProjectDetail: React.FC = () => {
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-      if (containerRef.current && rawHtml) {
+      const safeHtml = sanitizeEmbedHtml(rawHtml, true);
+
+      if (containerRef.current && safeHtml) {
         // Clear previous content
         containerRef.current.innerHTML = '';
 
         // Create a temporary div to parse the HTML
         const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = rawHtml;
+        tempDiv.innerHTML = safeHtml;
 
         // Move all children to the container
         while (tempDiv.firstChild) {
@@ -164,10 +227,6 @@ const ProjectDetail: React.FC = () => {
 
   const renderHeroSection = () => {
     const projectUrl = `${window.location.origin}/projects/${project.id}`;
-    const heroMedia = project.gallery && project.gallery.length > 0
-      ? [project.image, ...project.gallery.filter((img) => img !== project.image)]
-      : [project.image];
-    
     const shareOnSocial = (platform: string) => {
       const title = encodeURIComponent(projectTitle);
       const description = encodeURIComponent(projectDescription);
@@ -194,7 +253,7 @@ const ProjectDetail: React.FC = () => {
       <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
         <div className="rounded-xl overflow-hidden card-elevated p-3 sm:p-4 bg-gradient-to-b from-background to-secondary/20">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Project Media</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('Project Media')}</p>
             {heroMedia.length > 1 && (
               <Badge variant="outline" className="text-[10px] px-2 py-0.5">
                 {heroMedia.length} Images
@@ -229,7 +288,7 @@ const ProjectDetail: React.FC = () => {
               <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
                 <a href={project.github} target="_blank" rel="noopener noreferrer">
                   <Github className="mr-2 h-4 w-4" />
-                  Code
+                  {t(settings.widgetTitles['code'])}
                 </a>
               </Button>
             )}
@@ -237,7 +296,7 @@ const ProjectDetail: React.FC = () => {
               <Button className="glow-effect" asChild>
                 <a href={project.link} target="_blank" rel="noopener noreferrer">
                   <FileText className="mr-2 h-4 w-4" />
-                  View Report
+                  {t(settings.widgetTitles['view-report'])}
                 </a>
               </Button>
             )}
@@ -294,7 +353,7 @@ const ProjectDetail: React.FC = () => {
     if (!projectMarkdown) return null;
     return (
       <section key="markdown" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Project Details</h2>
+        <h2 className="text-2xl font-bold mb-6">{t(settings.widgetTitles['project-details'])}</h2>
         <div className="card-elevated p-8 prose prose-invert max-w-none">
           <ReactMarkdown
             components={{
@@ -327,7 +386,7 @@ const ProjectDetail: React.FC = () => {
     
     return (
       <section key="embeds" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Dashboard & Reports</h2>
+        <h2 className="text-2xl font-bold mb-6">{t(settings.widgetTitles['dashboard-reports'])}</h2>
         <div className="space-y-8">
           {enabledEmbeds.map((embed, index) => (
             <div key={index} className="card-elevated overflow-hidden">
@@ -355,7 +414,7 @@ const ProjectDetail: React.FC = () => {
                     <div
                       className="w-full"
                       style={{ minHeight: '600px' }}
-                      dangerouslySetInnerHTML={{ __html: embed.rawHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeEmbedHtml(embed.rawHtml, false) }}
                     />
                 ) : (
                   // Standard iframe embed (Power BI, etc.)
@@ -389,7 +448,7 @@ const ProjectDetail: React.FC = () => {
 
     return (
       <section key="steps" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">Project Steps</h2>
+        <h2 className="text-2xl font-bold mb-6">{t(settings.widgetTitles['project-steps'])}</h2>
         <div className="space-y-6">
           {project.steps.map((step, idx) => (
             (() => {
@@ -430,6 +489,8 @@ const ProjectDetail: React.FC = () => {
                       alt={stepTitle || stepDescription || `Step ${idx + 1}`} 
                       className="w-full h-auto object-cover cursor-zoom-in" 
                       style={{ minHeight: '200px' }}
+                      loading="lazy"
+                      decoding="async"
                       onClick={() => {
                         setZoomImage({ src: step.image, alt: stepTitle || stepDescription || `Step ${idx + 1}` });
                         setZoomScale(1);
@@ -488,10 +549,10 @@ const ProjectDetail: React.FC = () => {
     if (!project.modelDemoUrl) return null;
     return (
       <section key="model-demo" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">🤖 Try the Model</h2>
+        <h2 className="text-2xl font-bold mb-6">🤖 {t(settings.widgetTitles['try-the-model'])}</h2>
         <div className="card-elevated overflow-hidden rounded-xl">
           <div className="p-4 border-b border-border flex items-center justify-between">
-            <h3 className="font-semibold">Live Model Demo</h3>
+            <h3 className="font-semibold">{t(settings.widgetTitles['live-model-demo'])}</h3>
             <a 
               href={project.modelDemoUrl} 
               target="_blank" 
@@ -508,6 +569,7 @@ const ProjectDetail: React.FC = () => {
               title="Model Demo"
               className="w-full border-0"
               style={{ height: '700px' }}
+                loading="lazy"
               allowFullScreen
             />
           </div>

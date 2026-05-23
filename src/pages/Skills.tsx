@@ -1,8 +1,10 @@
 import React from 'react';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Skills: React.FC = () => {
   const { settings } = useSiteSettings();
+  const { t } = useLanguage();
 
   const skillsByCategory = settings.skills.reduce((acc, skill) => {
     if (!acc[skill.category]) {
@@ -22,10 +24,10 @@ const Skills: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="text-center mb-16 animate-slide-up">
             <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-              Expertise
+              {t(settings.widgetTitles['skills-technologies'])}
             </span>
             <h1 className="text-4xl md:text-5xl font-bold mb-4">
-              Skills & <span className="gradient-text">Technologies</span>
+              <span className="gradient-text">{t(settings.widgetTitles['skills-technologies'])}</span>
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               A comprehensive overview of my technical skills and the tools I use to deliver data-driven solutions.
@@ -55,7 +57,7 @@ const Skills: React.FC = () => {
           </div>
 
           <div className="text-center">
-            <h2 className="text-2xl font-bold mb-8">Tools & Technologies</h2>
+            <h2 className="text-2xl font-bold mb-8">{t(settings.widgetTitles['skills-technologies'])}</h2>
             <div className="flex flex-wrap justify-center gap-3">
               {tools.map((tool, index) => (
                 <span

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useMemo } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface LocalizedTextProps {
@@ -13,7 +13,7 @@ const LocalizedText: React.FC<LocalizedTextProps> = ({
   showAiLabel = true,
 }) => {
   const { tMeta } = useLanguage();
-  const resolved = tMeta(value);
+  const resolved = useMemo(() => tMeta(value), [tMeta, value]);
 
   if (!resolved.text) return null;
 
@@ -29,4 +29,4 @@ const LocalizedText: React.FC<LocalizedTextProps> = ({
   );
 };
 
-export default LocalizedText;
+export default memo(LocalizedText);

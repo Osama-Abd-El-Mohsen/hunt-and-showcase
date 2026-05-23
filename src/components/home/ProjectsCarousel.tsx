@@ -1,11 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useProjects } from '@/contexts/ProjectsContext';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
 const ProjectsCarousel: React.FC = () => {
   const { projects } = useProjects();
+  const { t } = useLanguage();
+  const { settings } = useSiteSettings();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
@@ -45,6 +49,10 @@ const ProjectsCarousel: React.FC = () => {
   };
 
   const currentProject = projects[currentIndex];
+  const resolvedTitle = useMemo(() => t(currentProject.title), [currentProject.title, t]);
+  const resolvedDescription = useMemo(() => t(currentProject.description), [currentProject.description, t]);
+  const resolvedCategory = useMemo(() => t(currentProject.category), [currentProject.category, t]);
+  const actionLabel = useMemo(() => t(settings.widgetTitles['view-full-project']), [settings.widgetTitles, t]);
 
   return (
     <div className="w-full">
@@ -60,13 +68,16 @@ const ProjectsCarousel: React.FC = () => {
                 <div className="aspect-video">
                   <img
                     src={currentProject.image}
-                    alt={currentProject.title}
+                    alt={resolvedTitle}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
                   />
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-8">
                   <span className="text-foreground font-semibold flex items-center gap-2 text-lg">
-                    Explore Project <ExternalLink className="h-5 w-5" />
+                    {actionLabel} <ExternalLink className="h-5 w-5" />
                   </span>
                 </div>
               </Link>
@@ -76,12 +87,12 @@ const ProjectsCarousel: React.FC = () => {
             <div className="space-y-6 lg:col-span-1">
               <div>
                 <span className="inline-block px-4 py-2 rounded-full bg-primary/20 text-primary text-xs font-bold tracking-widest uppercase">
-                  {currentProject.category}
+                  {resolvedCategory}
                 </span>
               </div>
               <div>
-                <h3 className="text-3xl font-bold mb-3">{currentProject.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{currentProject.description}</p>
+                <h3 className="text-3xl font-bold mb-3">{resolvedTitle}</h3>
+                <p className="text-muted-foreground leading-relaxed">{resolvedDescription}</p>
               </div>
               
               <div className="space-y-3">
@@ -100,7 +111,7 @@ const ProjectsCarousel: React.FC = () => {
 
               <Button asChild size="lg" className="w-full glow-effect">
                 <Link to={`/projects/${currentProject.id}`}>
-                  View Full Project <ArrowRight className="ml-2 h-4 w-4" />
+                  {actionLabel} <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
             </div>

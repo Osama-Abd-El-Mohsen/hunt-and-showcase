@@ -21,26 +21,41 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>('en');
+const getInitialLanguage = (): Language => {
+  if (typeof window === 'undefined') {
+    return 'en';
+  }
 
-  useEffect(() => {
-    const savedLang = localStorage.getItem('site_language') as Language;
-    if (savedLang === 'ar' || savedLang === 'en') {
-      setLanguageState(savedLang);
-    }
-  }, []);
+  const savedLang = window.localStorage.getItem('site_language');
+  return savedLang === 'ar' ? 'ar' : 'en';
+};
+
+const syncDocumentLanguage = (lang: Language) => {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const direction = lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = direction;
+  document.documentElement.lang = lang;
+
+  if (document.body) {
+    document.body.dir = direction;
+    document.body.lang = lang;
+  }
+};
+
+export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [language, setLanguageState] = useState<Language>(() => getInitialLanguage());
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem('site_language', lang);
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = lang;
+    syncDocumentLanguage(lang);
   };
 
   useEffect(() => {
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = language;
+    syncDocumentLanguage(language);
   }, [language]);
 
   const tMeta = (text: string | undefined) => resolveLocalizedText(text, language);
@@ -80,12 +95,20 @@ export const parseLocalized = (text: string | undefined): LocalizedValue => {
   if (!text) return { en: '', ar: '' };
 
   try {
-    const parsed = JSON.parse(text) as Partial<LocalizedValue>;
+    const parsed = JSON.parse(text) as unknown;
     if (typeof parsed === 'object' && parsed !== null && ('en' in parsed || 'ar' in parsed)) {
+      const candidate = parsed as Partial<LocalizedValue>;
+      const meta = candidate.meta;
+
       return {
-        en: typeof parsed.en === 'string' ? parsed.en : '',
-        ar: typeof parsed.ar === 'string' ? parsed.ar : '',
-        meta: parsed.meta,
+        en: typeof candidate.en === 'string' ? candidate.en : '',
+        ar: typeof candidate.ar === 'string' ? candidate.ar : '',
+        meta: meta && typeof meta === 'object'
+          ? {
+              enAutoTranslated: (meta as Record<string, unknown>).enAutoTranslated === true,
+              arAutoTranslated: (meta as Record<string, unknown>).arAutoTranslated === true,
+            }
+          : undefined,
       };
     }
   } catch {
@@ -103,6 +126,29 @@ export const parseLocalized = (text: string | undefined): LocalizedValue => {
   return { en: text, ar: '' };
 };
 
+const resolveLocalizedField = (value: string | undefined, language: Language, depth = 0): string => {
+  if (!value) {
+    return '';
+  }
+
+  if (depth >= 3) {
+    return value;
+  }
+
+  const parsed = parseLocalized(value);
+  if (parsed.en === value && !parsed.ar && !parsed.meta) {
+    return value;
+  }
+
+  const nextValue = language === 'ar' ? parsed.ar || parsed.en : parsed.en || parsed.ar;
+
+  if (!nextValue || nextValue === value) {
+    return nextValue || value;
+  }
+
+  return resolveLocalizedField(nextValue, language, depth + 1);
+};
+
 export const serializeLocalized = (value: LocalizedValue): string => {
   const payload: LocalizedValue = {
     en: value.en || '',
@@ -118,29 +164,30 @@ export const resolveLocalizedText = (
 ): { text: string; autoTranslated: boolean } => {
   const localized = parseLocalized(raw);
   const hasArabic = /[\u0600-\u06FF]/.test(localized.ar || localized.en);
+  const resolvedText = resolveLocalizedField(language === 'ar' ? localized.ar || localized.en : localized.en || localized.ar, language);
 
   if (language === 'ar') {
     if (localized.ar) {
       return {
-        text: localized.ar,
+        text: resolvedText,
         autoTranslated: !!localized.meta?.arAutoTranslated,
       };
     }
     return {
-      text: localized.en,
+      text: resolvedText,
       autoTranslated: hasArabic ? false : !!localized.meta?.enAutoTranslated,
     };
   }
 
   if (localized.en) {
     return {
-      text: localized.en,
+      text: resolvedText,
       autoTranslated: !!localized.meta?.enAutoTranslated,
     };
   }
 
   return {
-    text: localized.ar,
+    text: resolvedText,
     autoTranslated: hasArabic ? false : !!localized.meta?.arAutoTranslated,
   };
 };

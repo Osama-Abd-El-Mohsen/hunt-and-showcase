@@ -28,6 +28,45 @@ import { toast } from 'sonner';
 import AdminProjectPreview from '@/components/AdminProjectPreview';
 import { TranslationInput } from '@/components/TranslationInput';
 
+const localized = (en: string, ar: string) => JSON.stringify({ en, ar });
+
+const defaultWidgetTitles = {
+  'projects-carousel': localized('Featured Projects', 'المشاريع المميزة'),
+  'skills-preview': localized('Skills & Expertise', 'المهارات والخبرة'),
+  'skills-technologies': localized('Skills & Technologies', 'المهارات والتقنيات'),
+  'about-section': localized('About Me', 'عني'),
+  'contact-section': localized('Get In Touch', 'تواصل معي'),
+  'hero-get-in-touch': localized('Get In Touch', 'تواصل معي'),
+  'featured-projects': localized('Featured Projects', 'المشاريع المميزة'),
+  'get-in-touch': localized('Get In Touch', 'تواصل معي'),
+  'contact-information': localized('Contact Information', 'معلومات التواصل'),
+  'about-me': localized('About Me', 'عني'),
+  'skills-expertise': localized('Skills & Expertise', 'المهارات والخبرة'),
+  'view-all-projects': localized('View All Projects', 'عرض جميع المشاريع'),
+  'my-work': localized('My Work', 'أعمالي'),
+  'featured': localized('Featured', 'المميزة'),
+  'projects': localized('Projects', 'المشاريع'),
+  'ml-projects': localized('ML Projects', 'مشاريع تعلم الآلة'),
+  'data-analysis': localized('Data Analysis', 'تحليل البيانات'),
+  'mep-projects': localized('MEP Projects', 'مشاريع MEP'),
+  'all-types': localized('All Types', 'كل الأنواع'),
+  'all-categories': localized('All Categories', 'كل الفئات'),
+  'no-projects-found': localized('No projects found in this category.', 'لا توجد مشاريع في هذه الفئة.'),
+  'follow-me': localized('Follow Me', 'تابعني'),
+  'experience-education': localized('Experience & Education', 'الخبرة والتعليم'),
+  'my-values': localized('My Values', 'قيمي'),
+  'years-experience': localized('Years Experience', 'سنوات خبرة'),
+  'years-of-experience': localized('Years of Experience', 'سنوات الخبرة'),
+  'project-details': localized('Project Details', 'تفاصيل المشروع'),
+  'dashboard-reports': localized('Dashboard & Reports', 'لوحات المعلومات والتقارير'),
+  'project-steps': localized('Project Steps', 'خطوات المشروع'),
+  'try-the-model': localized('Try the Model', 'جرّب النموذج'),
+  'live-model-demo': localized('Live Model Demo', 'عرض حي للنموذج'),
+  'view-full-project': localized('View Full Project', 'عرض المشروع الكامل'),
+  'code': localized('Code', 'الكود'),
+  'view-report': localized('View Report', 'عرض التقرير'),
+};
+
 interface ProjectFormData {
   title: string;
   description: string;
@@ -151,7 +190,6 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
         {allowed.includes('title') && (
           <div>
             <TranslationInput
-              name="title"
               value={formData.title}
               onChange={(value) => setFormData(prev => ({ ...prev, title: value }))}
               label="Project Title"
@@ -546,12 +584,7 @@ const Admin: React.FC = () => {
 
   // Skills form states
   const [skills, setSkills] = useState<Skill[]>(settings.skills);
-  const [widgetTitles, setWidgetTitles] = useState(settings.widgetTitles || {
-    'projects-carousel': 'Featured Projects',
-    'skills-preview': 'Skills & Expertise',
-    'about-section': 'About Me',
-    'contact-section': 'Get In Touch',
-  });
+  const [widgetTitles, setWidgetTitles] = useState(settings.widgetTitles || defaultWidgetTitles);
 
   // Certifications form states
   const [certifications, setCertifications] = useState<Certification[]>(settings.certifications);
@@ -592,12 +625,7 @@ const Admin: React.FC = () => {
     setHomeTagline(settings.homeContent.tagline);
     setHomeDescription(settings.homeContent.description);
     setHomeWidgetOrder(settings.homeWidgetOrder || ['projects-carousel', 'skills-preview', 'about-section', 'contact-section']);
-    setWidgetTitles(settings.widgetTitles || {
-      'projects-carousel': 'Featured Projects',
-      'skills-preview': 'Skills & Expertise',
-      'about-section': 'About Me',
-      'contact-section': 'Get In Touch',
-    });
+    setWidgetTitles(settings.widgetTitles || defaultWidgetTitles);
     setSkills(settings.skills);
     setCertifications(settings.certifications);
   }, [settings]);
@@ -1382,6 +1410,10 @@ const Admin: React.FC = () => {
               <FileText className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Home</span>
             </TabsTrigger>
+            <TabsTrigger value="translations" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Copy className="h-4 w-4" />
+              <span className="hidden sm:inline font-medium">Headers</span>
+            </TabsTrigger>
             <TabsTrigger value="skills" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Zap className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Skills</span>
@@ -1902,6 +1934,48 @@ const Admin: React.FC = () => {
               <Button onClick={saveHomeSettings}>
                 <Save className="mr-2 h-4 w-4" />
                 Save Home Settings
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* Headers Translation Tab */}
+          <TabsContent value="translations" className="space-y-6">
+            <div className="card-elevated p-6 space-y-6">
+              <h2 className="text-xl font-semibold">Header Translations</h2>
+              <p className="text-muted-foreground text-sm">Edit the site-wide headings in English and Arabic. These values are used across the home, projects, contact, about, and detail pages.</p>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <TranslationInput value={widgetTitles['projects-carousel']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'projects-carousel': value, 'featured-projects': value }))} label="Featured Projects" mode="toggle" />
+                <TranslationInput value={widgetTitles['hero-get-in-touch'] || widgetTitles['get-in-touch']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'hero-get-in-touch': value, 'get-in-touch': value, 'contact-section': value }))} label="Get In Touch (Hero Button)" mode="toggle" />
+                <TranslationInput value={widgetTitles['contact-information']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'contact-information': value }))} label="Contact Information" mode="toggle" />
+                <TranslationInput value={widgetTitles['about-me']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'about-me': value, 'about-section': value }))} label="About Me" mode="toggle" />
+                <TranslationInput value={widgetTitles['skills-technologies'] || widgetTitles['skills-expertise']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'skills-technologies': value, 'skills-expertise': value, 'skills-preview': value }))} label="Skills & Technologies" mode="toggle" />
+                <TranslationInput value={widgetTitles['view-all-projects']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'view-all-projects': value }))} label="View All Projects" mode="toggle" />
+                <TranslationInput value={widgetTitles['my-work']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'my-work': value }))} label="My Work" mode="toggle" />
+                <TranslationInput value={widgetTitles['featured']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'featured': value }))} label="Featured" mode="toggle" />
+                <TranslationInput value={widgetTitles['projects']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'projects': value }))} label="Projects" mode="toggle" />
+                <TranslationInput value={widgetTitles['ml-projects']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'ml-projects': value }))} label="ML Projects" mode="toggle" />
+                <TranslationInput value={widgetTitles['data-analysis']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'data-analysis': value }))} label="Data Analysis" mode="toggle" />
+                <TranslationInput value={widgetTitles['mep-projects']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'mep-projects': value }))} label="MEP Projects" mode="toggle" />
+                <TranslationInput value={widgetTitles['all-types']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'all-types': value }))} label="All Types" mode="toggle" />
+                <TranslationInput value={widgetTitles['all-categories']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'all-categories': value }))} label="All Categories" mode="toggle" />
+                <TranslationInput value={widgetTitles['no-projects-found']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'no-projects-found': value }))} label="No Projects Found" type="textarea" mode="toggle" />
+                <TranslationInput value={widgetTitles['follow-me']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'follow-me': value }))} label="Follow Me" mode="toggle" />
+                <TranslationInput value={widgetTitles['experience-education']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'experience-education': value }))} label="Experience & Education" mode="toggle" />
+                <TranslationInput value={widgetTitles['my-values']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'my-values': value }))} label="My Values" mode="toggle" />
+                <TranslationInput value={widgetTitles['project-details']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'project-details': value }))} label="Project Details" mode="toggle" />
+                <TranslationInput value={widgetTitles['dashboard-reports']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'dashboard-reports': value }))} label="Dashboard & Reports" mode="toggle" />
+                <TranslationInput value={widgetTitles['project-steps']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'project-steps': value }))} label="Project Steps" mode="toggle" />
+                <TranslationInput value={widgetTitles['try-the-model']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'try-the-model': value }))} label="Try the Model" mode="toggle" />
+                <TranslationInput value={widgetTitles['live-model-demo']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'live-model-demo': value }))} label="Live Model Demo" mode="toggle" />
+                <TranslationInput value={widgetTitles['view-full-project']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'view-full-project': value }))} label="View Full Project" mode="toggle" />
+                <TranslationInput value={widgetTitles['code']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'code': value }))} label="Code" mode="toggle" />
+                <TranslationInput value={widgetTitles['view-report']} onChange={(value) => setWidgetTitles(prev => ({ ...prev, 'view-report': value }))} label="View Report" mode="toggle" />
+              </div>
+
+              <Button onClick={saveHomeLayoutSettings}>
+                <Save className="mr-2 h-4 w-4" />
+                Save Header Translations
               </Button>
             </div>
           </TabsContent>

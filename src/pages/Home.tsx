@@ -17,18 +17,9 @@ const Home: React.FC = () => {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   const defaultWidgetOrder = ['projects-carousel', 'skills-preview', 'about-section', 'contact-section'];
-  const defaultWidgetTitles = {
-    'projects-carousel': 'Featured Projects',
-    'skills-preview': 'Skills & Expertise',
-    'about-section': 'About Me',
-    'contact-section': 'Get In Touch',
-  };
-
   const homeWidgetOrder = (settings.homeWidgetOrder && settings.homeWidgetOrder.length > 0)
     ? settings.homeWidgetOrder
     : defaultWidgetOrder;
-
-  const widgetTitles = settings.widgetTitles || defaultWidgetTitles;
 
   useEffect(() => {
     if (isReadyForPassword) {
@@ -54,7 +45,7 @@ const Home: React.FC = () => {
       <div className="container mx-auto px-4 md:px-6">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div>
-            <SectionHeader title={title || tDual('About Me', 'عني')} eyebrow={tDual('About Me', 'عني')} />
+            <SectionHeader title={title || t(settings.widgetTitles['about-me'])} eyebrow={t(settings.widgetTitles['about-me'])} />
             <p className="text-lg text-muted-foreground mb-4">
               {t(settings.aboutContent.description)}
             </p>
@@ -64,7 +55,7 @@ const Home: React.FC = () => {
             <div className="flex items-center gap-8 mb-8">
               <div>
                 <p className="text-3xl font-bold text-primary">{t(settings.aboutContent.experience)}</p>
-                <p className="text-sm text-muted-foreground">{tDual('Years Experience', 'سنوات خبرة')}</p>
+                <p className="text-sm text-muted-foreground">{t(settings.widgetTitles['years-experience'])}</p>
               </div>
             </div>
             <Button asChild size="lg" className="glow-effect">
@@ -158,7 +149,7 @@ const Home: React.FC = () => {
             className="py-20 md:py-32 bg-card/50 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={t(widgetTitles['projects-carousel'])} eyebrow={tDual('Featured', 'المميزة')} />
+              <SectionHeader title={t(settings.widgetTitles['featured-projects'])} eyebrow={t(settings.widgetTitles['featured'])} />
               <ProjectsCarousel />
             </div>
           </motion.section>
@@ -174,7 +165,7 @@ const Home: React.FC = () => {
             className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/30 border-y border-border/50"
           >
             <div className="container mx-auto px-4 md:px-6">
-              <SectionHeader title={t(widgetTitles['skills-preview'])} eyebrow={tDual('Skills', 'المهارات')} />
+              <SectionHeader title={t(settings.widgetTitles['skills-technologies'])} eyebrow={t(settings.widgetTitles['skills-technologies'])} />
               <SkillsPreview />
             </div>
           </motion.section>
@@ -188,7 +179,7 @@ const Home: React.FC = () => {
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.6 }}
           >
-            <AboutSection title={t(widgetTitles['about-section'])} />
+            <AboutSection title={t(settings.widgetTitles['about-me'])} />
           </motion.div>
         );
       case 'contact-section':
@@ -200,7 +191,7 @@ const Home: React.FC = () => {
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.6 }}
           >
-            <ContactSection title={t(widgetTitles['contact-section'])} />
+            <ContactSection title={t(settings.widgetTitles['get-in-touch'])} />
           </motion.div>
         );
       default:
@@ -247,11 +238,11 @@ const Home: React.FC = () => {
               <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-3 sm:gap-4" style={{ animationDelay: '0.3s' }}>
                 <Button asChild size="lg" className="glow-effect">
                   <Link to="/projects" className="min-w-[12rem] justify-center">
-                    {tDual('View Projects', 'عرض المشاريع')} <ArrowRight className="ml-2 h-4 w-4" />
+                    {t(settings.widgetTitles['view-all-projects'])} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="min-w-[12rem] justify-center">
-                  <Link to="/contact">{tDual('Get in Touch', 'تواصل معي')}</Link>
+                  <Link to="/contact">{t(settings.widgetTitles['hero-get-in-touch'])}</Link>
                 </Button>
               </div>
             </motion.div>

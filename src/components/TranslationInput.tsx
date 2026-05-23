@@ -4,7 +4,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { parseLocalized, serializeLocalized } from '@/contexts/LanguageContext';
-
 interface TranslationInputProps {
   value: string;
   onChange: (value: string) => void;
@@ -29,6 +28,7 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
   const [isTranslating, setIsTranslating] = useState(false);
   const [activeLanguage, setActiveLanguage] = useState<'en' | 'ar'>('en');
   const lastAutoTranslateKey = useRef('');
+  const inflightAutoTranslateKey = useRef('');
 
   const detectTextLanguage = (text: string) => {
     const trimmed = text.trim();
@@ -40,6 +40,34 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
     if (arabicMatches > latinMatches) return 'ar';
     if (latinMatches > arabicMatches) return 'en';
     return null;
+  };
+
+  const isRejectedTranslationSource = (text: string) => {
+    const trimmed = text.trim();
+
+    if (!trimmed) {
+      return true;
+    }
+
+    if (/^https?:\/\//i.test(trimmed) || /^www\./i.test(trimmed)) {
+      return true;
+    }
+
+    return /^[\d\s.,/_-]+$/.test(trimmed);
+  };
+
+  const isRejectedTranslationText = (text: string) => {
+    const trimmed = text.trim();
+
+    if (!trimmed) {
+      return true;
+    }
+
+    if (/^https?:\/\//i.test(trimmed) || /^www\./i.test(trimmed)) {
+      return true;
+    }
+
+    return /^[\d\s.,/_-]+$/.test(trimmed);
   };
 
   const applyEnglishValue = (newEn: string, nextArText: string = arText, nextArAuto: boolean = arAuto) => {
@@ -129,28 +157,56 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
       return;
     }
 
-    const source = direction === 'en|ar' ? enText : arText;
+    const source = (direction === 'en|ar' ? enText : arText).trim();
+
+    if (!source) {
+      return;
+    }
+
     const langpair = direction;
     const translationKey = `${langpair}:${source}`;
+    const sourceSnapshot = source;
 
-    if (lastAutoTranslateKey.current === translationKey) {
+    if (isRejectedTranslationSource(source)) {
+      return;
+    }
+
+    if (
+      lastAutoTranslateKey.current === translationKey ||
+      inflightAutoTranslateKey.current === translationKey
+    ) {
       return;
     }
 
     try {
       setIsTranslating(true);
-      lastAutoTranslateKey.current = translationKey;
+      inflightAutoTranslateKey.current = translationKey;
       const response = await fetch(
         `https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`
       );
+
+      if (!response.ok) {
+        return;
+      }
+
       const data = await response.json();
       const translated = (data?.responseData?.translatedText || '').trim();
+      const responseStatus = typeof data?.responseStatus === 'number' ? data.responseStatus : 200;
 
-      if (!translated) {
+      if (
+        !translated ||
+        responseStatus !== 200 ||
+        isRejectedTranslationText(translated) ||
+        /[\uFFFD]/.test(translated)
+      ) {
         return;
       }
 
       if (direction === 'en|ar') {
+        if (enText.trim() !== sourceSnapshot) {
+          return;
+        }
+
         setArText(translated);
         setArAuto(true);
         saveValue(enText, translated, {
@@ -158,6 +214,10 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
           arAutoTranslated: true,
         });
       } else {
+        if (arText.trim() !== sourceSnapshot) {
+          return;
+        }
+
         setEnText(translated);
         setEnAuto(true);
         saveValue(translated, arText, {
@@ -165,9 +225,12 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
           arAutoTranslated: false,
         });
       }
+
+      lastAutoTranslateKey.current = translationKey;
     } catch {
       // Ignore network errors and keep user-entered values untouched.
     } finally {
+      inflightAutoTranslateKey.current = '';
       setIsTranslating(false);
     }
   };
@@ -216,13 +279,13 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
 
       if (detected === 'ar') {
         setActiveLanguage('ar');
-        applyArabicValue(e.target.value, activeLanguage === 'en' ? enText : enText, activeLanguage === 'en' ? enAuto : enAuto);
+        applyArabicValue(e.target.value, enText, enAuto);
         return;
       }
 
       if (detected === 'en') {
         setActiveLanguage('en');
-        applyEnglishValue(e.target.value, activeLanguage === 'ar' ? arText : arText, activeLanguage === 'ar' ? arAuto : arAuto);
+        applyEnglishValue(e.target.value, arText, arAuto);
         return;
       }
 

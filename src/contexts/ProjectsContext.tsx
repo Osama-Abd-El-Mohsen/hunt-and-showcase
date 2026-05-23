@@ -107,8 +107,8 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (isSupabaseStub) {
       try {
         const raw = localStorage.getItem('local_projects');
-        const parsed: Project[] = raw ? JSON.parse(raw) : [];
-        setProjects(parsed);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setProjects(Array.isArray(parsed) ? parsed : []);
       } catch (err) {
         console.warn('Failed to load local projects from storage', err);
         setProjects([]);
