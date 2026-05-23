@@ -27,7 +27,8 @@ const getSafeExternalUrl = (value?: string): string | null => {
 
 const extractSafeIframeSrc = (rawHtml?: string): string | null => {
   if (!rawHtml) return null;
-  const srcMatch = rawHtml.match(/<iframe[^>]*\ssrc\s*=\s*(["'])(.*?)\1/i);
+  if (rawHtml.length > 20000) return null;
+  const srcMatch = rawHtml.match(/<iframe[^>]*\ssrc\s*=\s*(["'])([^"']+)\1/i);
   return getSafeExternalUrl(srcMatch?.[2]);
 };
 

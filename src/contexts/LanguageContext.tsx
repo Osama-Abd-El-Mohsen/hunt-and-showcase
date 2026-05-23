@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 type Language = 'en' | 'ar';
 const MYMEMORY_ERROR_PATTERN =
   /no query specified|example request|get\?q=hello&langpair=en\|it|invalid language pair|quota/i;
+const ENCODED_HTML_PATTERN = /&lt;|&gt;|&#x0*3c;|&#0*60;|&#x0*3e;|&#0*62;/i;
 
 export interface LocalizedValue {
   en: string;
@@ -49,8 +50,15 @@ export const sanitizeTranslationResult = (
 
   if (!normalizedSource || !normalizedTranslated) return null;
   if (MYMEMORY_ERROR_PATTERN.test(normalizedTranslated)) return null;
-  if (/[<>]/.test(normalizedTranslated)) return null;
-  if (target === 'ar' && !/[\u0600-\u06FF]/.test(normalizedTranslated)) return null;
+  if (/[<>]/.test(normalizedTranslated) || ENCODED_HTML_PATTERN.test(normalizedTranslated)) return null;
+  if (
+    target === 'ar' &&
+    /[A-Za-z]{3,}/.test(normalizedSource) &&
+    /[A-Za-z]{6,}/.test(normalizedTranslated) &&
+    !/[\u0600-\u06FF]/.test(normalizedTranslated)
+  ) {
+    return null;
+  }
 
   return normalizedTranslated;
 };
