@@ -607,6 +607,32 @@ const Admin: React.FC = () => {
   // Certifications form states
   const [certifications, setCertifications] = useState<Certification[]>(settings.certifications);
 
+  const handleResumePdfUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'application/pdf') {
+      toast.error('Please choose a PDF file');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result === 'string') {
+        setResumeUrl(result);
+        toast.success('Resume uploaded');
+      } else {
+        toast.error('Failed to read the selected PDF');
+      }
+    };
+    reader.onerror = () => {
+      toast.error('Failed to read the selected PDF');
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Sync state when settings change
   useEffect(() => {
     setOwnerName(settings.ownerName);
@@ -1634,12 +1660,30 @@ const Admin: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium mb-2">Resume/CV URL</label>
+                      <label className="block text-sm font-medium mb-2">Resume/CV PDF</label>
+                      <Input
+                        type="file"
+                        accept="application/pdf"
+                        onChange={handleResumePdfUpload}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">Upload a PDF from your device. It will be stored in the site settings and shown on the About page.</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Resume/CV URL or uploaded data</label>
                       <Input
                         value={resumeUrl}
                         onChange={(e) => setResumeUrl(e.target.value)}
                         placeholder="https://example.com/resume.pdf"
                       />
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <span>{resumeUrl.startsWith('data:application/pdf') ? 'A PDF upload is currently selected.' : 'You can paste a remote PDF URL here.'}</span>
+                        {resumeUrl && (
+                          <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={() => setResumeUrl('')}>
+                            Clear resume
+                          </Button>
+                        )}
+                      </div>
                     </div>
 
                     <div>
