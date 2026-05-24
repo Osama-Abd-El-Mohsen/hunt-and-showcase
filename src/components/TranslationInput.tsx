@@ -338,7 +338,7 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
 
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            Switch EN/AR to enter each translation separately.
+            Use the EN/AR tabs to edit each translation separately.
           </p>
           <Button type="button" variant="outline" size="sm" onClick={() => autoTranslate()} disabled={isTranslating}>
             {isTranslating ? 'Translating...' : 'Auto Translate Missing'}
@@ -376,7 +376,7 @@ export const TranslationInput: React.FC<TranslationInputProps> = ({
       </div>
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
-          Keep both languages separate. If one side is empty, auto-translate can fill it.
+          Keep both languages in sync. If one side is empty, auto-fill can generate it.
         </p>
         <Button type="button" variant="outline" size="sm" onClick={() => autoTranslate()} disabled={isTranslating}>
           {isTranslating ? 'Translating...' : 'Auto Translate Missing'}

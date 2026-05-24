@@ -36,8 +36,9 @@ export interface HomeContent {
 
 export interface Skill {
   name: string;
-  level: number;
+  level?: number;
   category: string;
+  subCategory: string;
 }
 
 export interface Certification {
@@ -79,13 +80,14 @@ interface SiteSettingsContextType {
 }
 
 const defaultSkills: Skill[] = [
-  { name: 'Python', level: 95, category: 'Programming' },
-  { name: 'SQL', level: 90, category: 'Programming' },
-  { name: 'R', level: 80, category: 'Programming' },
-  { name: 'Tableau', level: 90, category: 'Visualization' },
-  { name: 'Power BI', level: 85, category: 'Visualization' },
-  { name: 'Pandas', level: 95, category: 'Data Analysis' },
-  { name: 'Scikit-learn', level: 88, category: 'Machine Learning' },
+  { name: 'AutoCAD', level: 95, category: 'MEP Skills', subCategory: 'AutoCAD' },
+  { name: 'Python', level: 95, category: 'Programming Skills', subCategory: 'Machine Learning' },
+  { name: 'SQL', level: 90, category: 'Programming Skills', subCategory: 'Data Analysis' },
+  { name: 'R', level: 80, category: 'Programming Skills', subCategory: 'Data Analysis' },
+  { name: 'Tableau', level: 90, category: 'Programming Skills', subCategory: 'Visualizations' },
+  { name: 'Power BI', level: 85, category: 'Programming Skills', subCategory: 'Visualizations' },
+  { name: 'Pandas', level: 95, category: 'Programming Skills', subCategory: 'Data Analysis' },
+  { name: 'Scikit-learn', level: 88, category: 'Programming Skills', subCategory: 'Machine Learning' },
 ];
 
 const defaultCertifications: Certification[] = [
@@ -132,6 +134,163 @@ export interface WidgetTitles {
 }
 
 const localized = (en: string, ar: string) => JSON.stringify({ en, ar });
+
+const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+const isRecordOfStringArrays = (value: unknown): value is Record<string, string[]> => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value as Record<string, unknown>).every(item => isStringArray(item));
+};
+
+const isRecordOfStrings = (value: unknown): value is Record<string, string> => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value as Record<string, unknown>).every(item => typeof item === 'string');
+};
+
+const isExperienceItems = (value: unknown): value is ExperienceItem[] => {
+  if (!Array.isArray(value)) return false;
+
+  return value.every(item => {
+    if (!item || typeof item !== 'object') return false;
+    const candidate = item as Record<string, unknown>;
+    return (
+      typeof candidate.title === 'string' &&
+      typeof candidate.company === 'string' &&
+      typeof candidate.period === 'string' &&
+      typeof candidate.description === 'string' &&
+      (candidate.type === 'work' || candidate.type === 'education')
+    );
+  });
+};
+
+const isSkillArray = (value: unknown): value is Skill[] => {
+  if (!Array.isArray(value)) return false;
+
+  return value.every(item => {
+    if (!item || typeof item !== 'object') return false;
+    const candidate = item as Record<string, unknown>;
+    return (
+      typeof candidate.name === 'string' &&
+      typeof candidate.level === 'number' &&
+      typeof candidate.category === 'string'
+    );
+  });
+};
+
+const normalizeSkill = (skill: Skill | (Record<string, unknown> & { name?: unknown; level?: unknown; category?: unknown; subCategory?: unknown })): Skill => {
+  const category = typeof skill.category === 'string' ? skill.category : 'Programming Skills';
+  const subCategory = typeof skill.subCategory === 'string' ? skill.subCategory : '';
+
+  if (category === 'MEP Skills' || category === 'MEP') {
+    return {
+      name: typeof skill.name === 'string' ? skill.name : '',
+      level: typeof skill.level === 'number' ? skill.level : 80,
+      category: 'MEP Skills',
+      subCategory: subCategory || 'AutoCAD',
+    };
+  }
+
+  if (
+    category === 'Programming Skills' ||
+    category === 'Visualization Skills' ||
+    category === 'Data Analysis Skills' ||
+    category === 'Machine Learning Skills'
+  ) {
+    const legacyMap: Record<string, string> = {
+      'Programming Skills': 'Programming',
+      'Visualization Skills': 'Visualizations',
+      'Data Analysis Skills': 'Data Analysis',
+      'Machine Learning Skills': 'Machine Learning',
+    };
+
+    return {
+      name: typeof skill.name === 'string' ? skill.name : '',
+      level: typeof skill.level === 'number' ? skill.level : 80,
+      category: 'Programming Skills',
+      subCategory: subCategory || legacyMap[category] || 'Programming',
+    };
+  }
+
+  return {
+    name: typeof skill.name === 'string' ? skill.name : '',
+    level: typeof skill.level === 'number' ? skill.level : 80,
+    category,
+    subCategory: subCategory || 'General',
+  };
+};
+
+const isCertificationArray = (value: unknown): value is Certification[] => {
+  if (!Array.isArray(value)) return false;
+
+  return value.every(item => {
+    if (!item || typeof item !== 'object') return false;
+    const candidate = item as Record<string, unknown>;
+    return (
+      typeof candidate.title === 'string' &&
+      typeof candidate.issuer === 'string' &&
+      typeof candidate.year === 'string'
+    );
+  });
+};
+
+const normalizeWidgetTitles = (value: unknown): WidgetTitles => ({
+  ...defaultSettings.widgetTitles,
+  ...(isRecordOfStrings(value) ? value : {}),
+});
+
+const normalizeSettings = (row: Record<string, unknown>): SiteSettings => {
+  const skills = row.skills;
+  const certifications = row.certifications;
+  const projectSubCategories = row.project_sub_categories;
+  const widgetTitles = row.widget_titles;
+  const projectTypeTemplates = row.project_type_templates;
+  const experienceItems = row.about_experience_items;
+  const homeWidgetOrder = row.home_widget_order;
+
+  return {
+    id: row.id as string,
+    ownerName: (row.owner_name as string) || defaultSettings.ownerName,
+    logoUrl: (row.logo_url as string) || '',
+    resumeUrl: (row.resume_url as string) || '',
+    adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
+    projectCategories: isStringArray(row.project_categories) ? row.project_categories : defaultSettings.projectCategories,
+    // Merge DB-provided subcategories with defaults to ensure new types like MEP are present
+    projectSubCategories: {
+      ...defaultSettings.projectSubCategories,
+      ...(isRecordOfStringArrays(projectSubCategories) ? projectSubCategories : {}),
+    },
+    contactInfo: {
+      email: (row.contact_email as string) || defaultSettings.contactInfo.email,
+      phone: (row.contact_phone as string) || defaultSettings.contactInfo.phone,
+      location: (row.contact_location as string) || defaultSettings.contactInfo.location,
+      linkedin: (row.contact_linkedin as string) || defaultSettings.contactInfo.linkedin,
+      github: (row.contact_github as string) || defaultSettings.contactInfo.github,
+      twitter: (row.contact_twitter as string) || defaultSettings.contactInfo.twitter,
+    },
+    aboutContent: {
+      tagline: (row.about_tagline as string) || defaultSettings.aboutContent.tagline,
+      title: (row.about_title as string) || defaultSettings.aboutContent.title,
+      description: (row.about_description as string) || defaultSettings.aboutContent.description,
+      longDescription: (row.about_long_description as string) || defaultSettings.aboutContent.longDescription,
+      experience: (row.about_experience as string) || defaultSettings.aboutContent.experience,
+      imageUrl: (row.about_image_url as string) || defaultSettings.aboutContent.imageUrl,
+      experienceItems: isExperienceItems(experienceItems) ? experienceItems : defaultSettings.aboutContent.experienceItems,
+    },
+    homeContent: {
+      tagline: (row.home_tagline as string) || defaultSettings.homeContent.tagline,
+      greeting: defaultSettings.homeContent.greeting,
+      description: (row.home_description as string) || defaultSettings.homeContent.description,
+    },
+    skills: isSkillArray(skills) && skills.length > 0 ? skills.map(normalizeSkill) : defaultSettings.skills,
+    certifications: isCertificationArray(certifications) && certifications.length > 0 ? certifications : defaultCertifications,
+    footerTagline: (row.footer_tagline as string) || '',
+    homeWidgetOrder: isStringArray(homeWidgetOrder) && homeWidgetOrder.length > 0 ? homeWidgetOrder : defaultSettings.homeWidgetOrder,
+    widgetTitles: normalizeWidgetTitles(widgetTitles),
+    projectTypeTemplates: isRecordOfStringArrays(projectTypeTemplates)
+      ? projectTypeTemplates
+      : defaultSettings.projectTypeTemplates,
+  };
+};
 
 const defaultSettings: SiteSettings = {
   ownerName: 'Osama Mohamed Abd El Mohsen',
@@ -246,58 +405,7 @@ const defaultSettings: SiteSettings = {
 };
 // Helpers to convert between DB row and SiteSettings
 function rowToSettings(row: Record<string, unknown>): SiteSettings {
-  const skills = row.skills as Skill[] | null;
-  const certifications = row.certifications as Certification[] | null;
-  const projectSubCategories = row.project_sub_categories;
-  const widgetTitles = row.widget_titles;
-  const projectTypeTemplates = row.project_type_templates;
-  
-  return {
-    id: row.id as string,
-    ownerName: (row.owner_name as string) || defaultSettings.ownerName,
-    logoUrl: (row.logo_url as string) || '',
-    resumeUrl: (row.resume_url as string) || '',
-    adminPassword: (row.admin_password as string) || defaultSettings.adminPassword,
-    projectCategories: (row.project_categories as string[]) || defaultSettings.projectCategories,
-    // Merge DB-provided subcategories with defaults to ensure new types like MEP are present
-    projectSubCategories: {
-      ...defaultSettings.projectSubCategories,
-      ...(projectSubCategories && typeof projectSubCategories === 'object' ? projectSubCategories as Record<string, string[]> : {})
-    },
-    contactInfo: {
-      email: (row.contact_email as string) || defaultSettings.contactInfo.email,
-      phone: (row.contact_phone as string) || defaultSettings.contactInfo.phone,
-      location: (row.contact_location as string) || defaultSettings.contactInfo.location,
-      linkedin: (row.contact_linkedin as string) || defaultSettings.contactInfo.linkedin,
-      github: (row.contact_github as string) || defaultSettings.contactInfo.github,
-      twitter: (row.contact_twitter as string) || defaultSettings.contactInfo.twitter,
-    },
-    aboutContent: {
-      tagline: (row.about_tagline as string) || defaultSettings.aboutContent.tagline,
-      title: (row.about_title as string) || defaultSettings.aboutContent.title,
-      description: (row.about_description as string) || defaultSettings.aboutContent.description,
-      longDescription: (row.about_long_description as string) || defaultSettings.aboutContent.longDescription,
-      experience: (row.about_experience as string) || defaultSettings.aboutContent.experience,
-      imageUrl: (row.about_image_url as string) || defaultSettings.aboutContent.imageUrl,
-      experienceItems: (row.about_experience_items as ExperienceItem[]) || defaultSettings.aboutContent.experienceItems,
-    },
-    homeContent: {
-      tagline: (row.home_tagline as string) || defaultSettings.homeContent.tagline,
-      greeting: defaultSettings.homeContent.greeting,
-      description: (row.home_description as string) || defaultSettings.homeContent.description,
-    },
-    skills: skills && skills.length > 0 ? skills : defaultSkills,
-    certifications: certifications && certifications.length > 0 ? certifications : defaultCertifications,
-    footerTagline: (row.footer_tagline as string) || '',
-    homeWidgetOrder: (row.home_widget_order as string[]) || defaultSettings.homeWidgetOrder,
-    widgetTitles: {
-      ...defaultSettings.widgetTitles,
-      ...(widgetTitles && typeof widgetTitles === 'object' ? widgetTitles as Record<string, string> : {}),
-    },
-    projectTypeTemplates: (projectTypeTemplates && typeof projectTypeTemplates === 'object'
-      ? projectTypeTemplates as Record<string, string[]>
-      : defaultSettings.projectTypeTemplates),
-  };
+  return normalizeSettings(row);
 }
 
 function settingsToRow(s: Partial<SiteSettings>): Record<string, unknown> {

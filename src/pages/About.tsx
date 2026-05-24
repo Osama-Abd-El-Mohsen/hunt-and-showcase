@@ -7,6 +7,9 @@ import { useLanguage } from '@/contexts/LanguageContext';
 const About: React.FC = () => {
   const { settings } = useSiteSettings();
   const { t, tDual } = useLanguage();
+  const aboutTitle = t(settings.widgetTitles['about-me']);
+  const [aboutFirstWord, ...aboutRest] = aboutTitle.split(' ');
+  const aboutRemainder = aboutRest.join(' ');
 
   return (
     <div className="min-h-screen pt-20">
@@ -17,11 +20,9 @@ const About: React.FC = () => {
         <div className="container mx-auto px-4 md:px-6 relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="animate-slide-up">
-              <span className="inline-block px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-                {t(settings.aboutContent.tagline)}
-              </span>
-              <h1 className="text-4xl md:text-5xl font-bold mb-6">
-                {t(settings.widgetTitles['about-me'])}
+              <h1 className="text-4xl md:text-5xl font-bold mb-4">
+                <span className="text-foreground">{aboutFirstWord}</span>{' '}
+                <span className="gradient-text">{aboutRemainder}</span>
               </h1>
               <p className="text-lg text-muted-foreground mb-6">
                 {tDual("I'm", 'أنا')} {t(settings.ownerName)}, {t(settings.aboutContent.description)}

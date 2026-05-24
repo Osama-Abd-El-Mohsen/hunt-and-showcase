@@ -2,6 +2,7 @@ import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { parseLocalized } from '@/contexts/LanguageContext';
 
 interface Props {
   isOpen: boolean;
@@ -14,6 +15,8 @@ const AdminProjectPreview: React.FC<Props> = ({ isOpen, onClose, formData }) => 
 
   const techs = (formData.technologies || '').split(',').map((t: string) => t.trim()).filter(Boolean);
   const gallery = (formData.gallery || '').split('\n').map((s: string) => s.trim()).filter(Boolean);
+  const titleText = parseLocalized(formData.title).en || parseLocalized(formData.title).ar || formData.title;
+  const descriptionText = parseLocalized(formData.description).en || parseLocalized(formData.description).ar || formData.description;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -24,9 +27,9 @@ const AdminProjectPreview: React.FC<Props> = ({ isOpen, onClose, formData }) => 
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
           <div className="md:col-span-2">
-            <img src={formData.image || ''} alt={formData.title || 'Preview image'} className="w-full h-56 object-cover rounded-md" />
-            <h3 className="text-xl font-semibold mt-4">{formData.title}</h3>
-            <p className="text-sm text-muted-foreground mt-2">{formData.description}</p>
+            <img src={formData.image || ''} alt={titleText || 'Preview image'} className="w-full h-56 object-cover rounded-md" />
+            <h3 className="text-xl font-semibold mt-4">{titleText}</h3>
+            <p className="text-sm text-muted-foreground mt-2">{descriptionText}</p>
 
             {formData.markdownContent && (
               <div className="mt-4 p-3 bg-secondary/10 rounded">

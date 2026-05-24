@@ -52,9 +52,46 @@ interface ProjectsContextType {
 
 const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined);
 
+const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+const normalizeProject = (project: Partial<Project> & { id?: unknown }): Project => {
+  const projectType = project.projectType;
+
+  return {
+    id: typeof project.id === 'string' ? project.id : '',
+    title: typeof project.title === 'string' ? project.title : '',
+    description: typeof project.description === 'string' ? project.description : '',
+    image: typeof project.image === 'string' ? project.image : '',
+    technologies: isStringArray(project.technologies) ? project.technologies : [],
+    link: typeof project.link === 'string' ? project.link : undefined,
+    github: typeof project.github === 'string' ? project.github : undefined,
+    category: typeof project.category === 'string' ? project.category : '',
+    subCategory: typeof project.subCategory === 'string' ? project.subCategory : undefined,
+    projectType: projectType === 'ML' || projectType === 'Data Analysis' || projectType === 'MEP' ? projectType : 'ML',
+    steps: Array.isArray(project.steps) ? project.steps.filter((step): step is ProjectStep => Boolean(step) && typeof step === 'object' && typeof step.image === 'string') : [],
+    modelDemoUrl: typeof project.modelDemoUrl === 'string' ? project.modelDemoUrl : undefined,
+    markdownContent: typeof project.markdownContent === 'string' ? project.markdownContent : undefined,
+    embeds: Array.isArray(project.embeds) ? project.embeds.filter((embed): embed is ProjectEmbed => Boolean(embed) && typeof embed === 'object' && typeof embed.url === 'string') : [],
+    gallery: isStringArray(project.gallery) ? project.gallery : [],
+    beforeAfter:
+      project.beforeAfter &&
+      typeof project.beforeAfter === 'object' &&
+      typeof project.beforeAfter.before === 'string' &&
+      typeof project.beforeAfter.after === 'string'
+        ? project.beforeAfter
+        : undefined,
+    sectionOrder: Array.isArray(project.sectionOrder)
+      ? project.sectionOrder.filter((section): section is ProjectSectionType =>
+          section === 'hero' || section === 'markdown' || section === 'embeds' || section === 'gallery' || section === 'steps' || section === 'beforeAfter'
+        )
+      : ['hero', 'markdown', 'embeds', 'gallery'],
+    displayOrder: typeof project.displayOrder === 'number' && Number.isFinite(project.displayOrder) ? project.displayOrder : 0,
+  };
+};
+
 // Helpers to convert between DB row and Project types
 function rowToProject(row: Record<string, unknown>): Project {
-  return {
+  return normalizeProject({
     id: row.id as string,
     title: row.title as string,
     description: row.description as string,
@@ -73,7 +110,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     beforeAfter: row.before_after as { before: string; after: string } | undefined,
     sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
     displayOrder: (row.display_order as number) ?? 0,
-  };
+  });
 }
 
 function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
@@ -108,7 +145,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         const raw = localStorage.getItem('local_projects');
         const parsed = raw ? JSON.parse(raw) : [];
-        setProjects(Array.isArray(parsed) ? parsed : []);
+        setProjects(Array.isArray(parsed) ? parsed.map(item => normalizeProject(item as Partial<Project> & { id?: unknown })) : []);
       } catch (err) {
         console.warn('Failed to load local projects from storage', err);
         setProjects([]);
@@ -173,7 +210,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (isSupabaseStub) {
       // Local stub behavior: persist to localStorage so dev-added projects survive reloads
       const id = `local-${Date.now()}`;
-      const newProject: Project = { id, ...project } as Project;
+      const newProject = normalizeProject({ id, ...project });
       setProjects(prev => {
         const next = [...prev, { ...newProject, displayOrder: prev.length }];
         try { localStorage.setItem('local_projects', JSON.stringify(next)); } catch (e) { /* ignore */ }
@@ -196,7 +233,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (isSupabaseStub) {
       // Local stub: apply update to in-memory state and persist
       setProjects(prev => {
-        const next = prev.map(p => p.id === id ? { ...p, ...updates } : p);
+        const next = prev.map(p => p.id === id ? normalizeProject({ ...p, ...updates, id: p.id }) : p);
         try { localStorage.setItem('local_projects', JSON.stringify(next)); } catch (e) { /* ignore */ }
         return next;
       });

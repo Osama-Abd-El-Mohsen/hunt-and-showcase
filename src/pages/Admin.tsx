@@ -27,6 +27,7 @@ import {
 import { toast } from 'sonner';
 import AdminProjectPreview from '@/components/AdminProjectPreview';
 import { TranslationInput } from '@/components/TranslationInput';
+import { parseLocalized, serializeLocalized } from '@/contexts/LanguageContext';
 
 const localized = (en: string, ar: string) => JSON.stringify({ en, ar });
 
@@ -65,6 +66,23 @@ const defaultWidgetTitles = {
   'view-full-project': localized('View Full Project', 'عرض المشروع الكامل'),
   'code': localized('Code', 'الكود'),
   'view-report': localized('View Report', 'عرض التقرير'),
+};
+
+const skillCategoryOptions = [
+  'MEP Skills',
+  'Programming Skills',
+];
+
+const skillSubCategoryOptions: Record<string, string[]> = {
+  'MEP Skills': ['AutoCAD'],
+  'Programming Skills': ['Visualizations', 'Data Analysis', 'Machine Learning'],
+};
+
+const getDefaultSkillSubCategory = (category: string) => skillSubCategoryOptions[category]?.[0] || '';
+
+const getProjectDisplayText = (value: string) => {
+  const parsed = parseLocalized(value);
+  return parsed.en || parsed.ar || value;
 };
 
 interface ProjectFormData {
@@ -897,9 +915,6 @@ const Admin: React.FC = () => {
       {/* The rest of the form is rendered by reusing the existing JSX from the modal to avoid duplication. */}
       {/* Title, category, description, image, etc. */}
       {/* For brevity, render the same content as the modal by embedding a fragment of the modal form here. */}
-      <div className="rounded-md border border-border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-        Use the bilingual editors below for project title and description. English goes on the left and Arabic on the right.
-      </div>
       {/* Title */}
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
@@ -1180,8 +1195,12 @@ const Admin: React.FC = () => {
 
   const handleDuplicateProject = (project: Project) => {
     // Create a copy with a new title
+    const localizedTitle = parseLocalized(project.title);
     const newFormData = {
-      title: `${project.title} (Copy)`,
+      title: serializeLocalized({
+        en: `${localizedTitle.en || localizedTitle.ar || 'Project'} (Copy)`,
+        ar: localizedTitle.ar ? `${localizedTitle.ar} (نسخة)` : '',
+      }),
       description: project.description,
       image: project.image,
       technologies: project.technologies.join(', '),
@@ -1332,7 +1351,7 @@ const Admin: React.FC = () => {
   };
 
   const addSkill = () => {
-    setSkills([...skills, { name: '', level: 80, category: 'Programming' }]);
+    setSkills([...skills, { name: '', category: 'MEP Skills', subCategory: 'AutoCAD' }]);
   };
 
   const removeSkill = (index: number) => {
@@ -1378,55 +1397,45 @@ const Admin: React.FC = () => {
           </Button>
         </div>
 
-        <div className="mb-6 bg-primary/10 border border-primary/20 p-4 rounded-lg flex items-start gap-3">
-          <Settings className="w-5 h-5 text-primary mt-0.5" />
-          <div>
-            <h4 className="font-semibold text-primary">Multilingual Support (English & Arabic)</h4>
-            <p className="text-sm text-primary/80 mt-1">
-              Use separated bilingual inputs for content fields. Fill English and Arabic independently. If one language is missing, use Auto Translate Missing and it will be marked as translated by AI.
-            </p>
-          </div>
-        </div>
-
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="inline-flex h-auto gap-2 bg-secondary/30 p-2 rounded-lg flex-wrap w-full justify-start">
-            <TabsTrigger value="projects" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-3xl border border-border/60 bg-card/70 p-2 backdrop-blur-sm md:grid-cols-5 lg:grid-cols-10 lg:gap-3">
+            <TabsTrigger value="projects" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <FolderOpen className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Projects</span>
             </TabsTrigger>
-            <TabsTrigger value="general" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="general" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">General</span>
             </TabsTrigger>
-            <TabsTrigger value="project-types" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="project-types" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <GripVertical className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Types</span>
             </TabsTrigger>
-            <TabsTrigger value="about" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="about" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <User className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">About</span>
             </TabsTrigger>
-            <TabsTrigger value="home" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="home" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <FileText className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Home</span>
             </TabsTrigger>
-            <TabsTrigger value="translations" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="translations" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <Copy className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Headers</span>
             </TabsTrigger>
-            <TabsTrigger value="skills" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="skills" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <Zap className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Skills</span>
             </TabsTrigger>
-            <TabsTrigger value="certifications" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="certifications" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <Award className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Certs</span>
             </TabsTrigger>
-            <TabsTrigger value="contact" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="contact" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <Mail className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Contact</span>
             </TabsTrigger>
-            <TabsTrigger value="homelayout" className="flex items-center gap-2 px-4 py-2 rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger value="homelayout" className="flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md">
               <GripVertical className="h-4 w-4" />
               <span className="hidden sm:inline font-medium">Layout</span>
             </TabsTrigger>
@@ -1463,8 +1472,9 @@ const Admin: React.FC = () => {
                       .filter(p => {
                         const q = searchQuery.trim().toLowerCase();
                         if (!q) return true;
+                        const titleText = getProjectDisplayText(p.title).toLowerCase();
                         return (
-                          p.title.toLowerCase().includes(q) ||
+                          titleText.includes(q) ||
                           p.category.toLowerCase().includes(q) ||
                           (p.subCategory || '').toLowerCase().includes(q)
                         );
@@ -1480,11 +1490,11 @@ const Admin: React.FC = () => {
                           <div className="flex gap-3">
                             <img
                               src={project.image}
-                              alt={project.title}
+                              alt={getProjectDisplayText(project.title)}
                               className="w-12 h-12 object-cover rounded-md flex-shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <h4 className="font-medium text-sm truncate">{project.title}</h4>
+                              <h4 className="font-medium text-sm truncate">{getProjectDisplayText(project.title)}</h4>
                               <div className="flex gap-1 mt-1 flex-wrap">
                                 <span className={`px-2 py-0.5 rounded text-xs font-medium w-fit ${
                                   project.projectType === 'ML'
@@ -2056,21 +2066,59 @@ const Admin: React.FC = () => {
                   Add Skill
                 </Button>
               </div>
+
+              <div className="rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                Organize skills by main category, sub-category, and skill name. MEP currently uses AutoCAD, while Programming is split into Visualizations, Data Analysis, and Machine Learning.
+              </div>
               
               <div className="space-y-4">
                 {skills.map((skill, index) => (
                   <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 border border-border">
-                    <div className="flex-1 grid sm:grid-cols-2 gap-4">
+                    <div className="flex-1 grid gap-4 md:grid-cols-[1.1fr_0.9fr_0.9fr]">
                       <Input
                         value={skill.name}
                         onChange={(e) => updateSkill(index, 'name', e.target.value)}
                         placeholder="Skill name"
                       />
-                      <Input
+                      <select
                         value={skill.category}
-                        onChange={(e) => updateSkill(index, 'category', e.target.value)}
-                        placeholder="Category"
-                      />
+                        onChange={(e) => {
+                          const nextCategory = e.target.value;
+                          setSkills(prev => prev.map((currentSkill, skillIndex) => (
+                            skillIndex === index
+                              ? {
+                                  ...currentSkill,
+                                  category: nextCategory,
+                                  subCategory: getDefaultSkillSubCategory(nextCategory),
+                                }
+                              : currentSkill
+                          )));
+                        }}
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      >
+                        {skillCategoryOptions.map(option => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                      </select>
+                      <div className="space-y-2">
+                        <select
+                          value={skillSubCategoryOptions[skill.category]?.includes(skill.subCategory || '') ? skill.subCategory : '__custom__'}
+                          onChange={(e) => updateSkill(index, 'subCategory', e.target.value === '__custom__' ? '' : e.target.value)}
+                          className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                        >
+                          {(skillSubCategoryOptions[skill.category] || []).map(option => (
+                            <option key={option} value={option}>{option}</option>
+                          ))}
+                          <option value="__custom__">Custom sub-category</option>
+                        </select>
+                        {(!skillSubCategoryOptions[skill.category]?.includes(skill.subCategory || '') || skill.subCategory === '') && (
+                          <Input
+                            value={skill.subCategory || ''}
+                            onChange={(e) => updateSkill(index, 'subCategory', e.target.value)}
+                            placeholder="Custom sub-category"
+                          />
+                        )}
+                      </div>
                     </div>
                     <Button
                       variant="ghost"

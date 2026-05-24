@@ -97,7 +97,6 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
             className="w-full h-auto max-h-[80vh] object-contain transition-opacity duration-200"
             loading="eager"
             decoding="async"
-            fetchPriority="high"
           />
         </div>
 
@@ -160,7 +159,6 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
                 className="w-full h-full object-cover"
                 loading="lazy"
                 decoding="async"
-                fetchPriority="low"
               />
             </button>
           ))}
@@ -186,7 +184,6 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
               className="max-w-full max-h-[85vh] object-contain rounded-lg"
               loading="eager"
               decoding="async"
-              fetchPriority="high"
             />
 
             {images.length > 1 && (

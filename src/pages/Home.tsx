@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSecretAccess } from '@/contexts/SecretAccessContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
@@ -43,41 +43,55 @@ const Home: React.FC = () => {
   const AboutSection: React.FC<{ title?: string }> = ({ title }) => (
     <section className="py-20 md:py-32 bg-card/50 border-y border-border/50">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div>
-            <SectionHeader title={title || t(settings.widgetTitles['about-me'])} eyebrow={t(settings.widgetTitles['about-me'])} />
-            <p className="text-lg text-muted-foreground mb-4">
-              {t(settings.aboutContent.description)}
-            </p>
-            <p className="text-muted-foreground mb-8">
-              {t(settings.aboutContent.longDescription)}
-            </p>
-            <div className="flex items-center gap-8 mb-8">
-              <div>
-                <p className="text-3xl font-bold text-primary">{t(settings.aboutContent.experience)}</p>
-                <p className="text-sm text-muted-foreground">{t(settings.widgetTitles['years-experience'])}</p>
+        <div className="card-elevated overflow-hidden border border-border/60 bg-gradient-to-br from-card via-card to-primary/5">
+          <div className="grid gap-8 p-6 md:grid-cols-[1fr_0.9fr] md:p-10">
+            <div className="space-y-5">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
+                {t(settings.widgetTitles['about-me'])}
+              </span>
+              <div className="space-y-4 max-w-2xl">
+                <h2 className="text-3xl md:text-4xl font-bold leading-tight">
+                  {title || t(settings.widgetTitles['about-me'])}
+                </h2>
+                <p className="text-lg text-muted-foreground">
+                  {t(settings.aboutContent.description)}
+                </p>
+                <p className="text-muted-foreground">
+                  {t(settings.aboutContent.longDescription)}
+                </p>
               </div>
-            </div>
-            <Button asChild size="lg" className="glow-effect">
-              <Link to="/about">
-                {tDual('Learn More', 'المزيد')} <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-          <div className="space-y-6">
-            {settings.aboutContent.experienceItems.slice(0, 3).map((item, idx) => (
-              <div key={idx} className="p-6 rounded-xl card-elevated border border-border/50 hover:border-primary/30 transition-colors">
-                <div className="flex items-start gap-4">
-                  <div className={`h-3 w-3 rounded-full mt-2 flex-shrink-0 ${
-                    item.type === 'work' ? 'bg-primary' : 'bg-accent'
-                  }`} />
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{t(item.title)}</h3>
-                    <p className="text-sm text-muted-foreground">{t(item.company)} • {t(item.period)}</p>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                {settings.aboutContent.experienceItems.slice(0, 3).map((item, idx) => (
+                  <div key={idx} className="rounded-2xl border border-border/60 bg-background/80 p-4">
+                    <div className={`mb-3 h-3 w-3 rounded-full ${item.type === 'work' ? 'bg-primary' : 'bg-accent'}`} />
+                    <h3 className="font-semibold text-sm">{t(item.title)}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">{t(item.company)}</p>
                   </div>
+                ))}
+              </div>
+
+              <Button asChild size="lg" className="glow-effect">
+                <Link to="/about">
+                  {tDual('Learn More', 'المزيد')} <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-4 self-start">
+              <div className="rounded-[1.75rem] border border-border/60 bg-background/85 p-6">
+                <p className="text-sm text-muted-foreground">{t(settings.widgetTitles['years-experience'])}</p>
+                <p className="mt-2 text-4xl font-bold gradient-text">{t(settings.aboutContent.experience)}</p>
+              </div>
+              <div className="rounded-[1.75rem] border border-border/60 bg-background/85 p-6">
+                <p className="text-sm text-muted-foreground mb-3">{tDual('Focus Areas', 'مجالات التركيز')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">MEP</span>
+                  <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">Data</span>
+                  <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">Automation</span>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>
@@ -88,42 +102,64 @@ const Home: React.FC = () => {
   const ContactSection: React.FC<{ title?: string }> = ({ title }) => (
     <section className="py-20 md:py-32 bg-gradient-to-b from-background to-muted/20">
       <div className="container mx-auto px-4 md:px-6">
-        <div className="max-w-3xl mx-auto text-center">
-          <SectionHeader title={title || tDual("Let's Connect", 'تواصل معي')} eyebrow={tDual('Get In Touch', 'تواصل معي')} align="center" />
-          <p className="text-lg text-muted-foreground mb-12">
-            {tDual('Have a question or want to work together? Feel free to reach out!', 'هل لديك سؤال أو تريد العمل معًا؟ تواصل معي.')}
-          </p>
+        <div className="card-elevated overflow-hidden border border-border/60 bg-gradient-to-br from-card via-card to-accent/10">
+          <div className="grid gap-8 p-6 md:grid-cols-[1fr_0.95fr] md:p-10">
+            <div className="space-y-5 text-center md:text-start">
+              <span className="inline-flex items-center justify-center rounded-full bg-primary/10 px-4 py-2 text-sm font-medium text-primary md:justify-start">
+                {tDual('Get In Touch', 'تواصل معي')}
+              </span>
+              <div className="space-y-4 max-w-2xl mx-auto md:mx-0">
+                <h2 className="text-3xl md:text-4xl font-bold leading-tight">
+                  {title || tDual("Let's Connect", 'تواصل معي')}
+                </h2>
+                <p className="text-lg text-muted-foreground">
+                  {tDual('Have a question or want to work together? Feel free to reach out.', 'هل لديك سؤال أو تريد العمل معًا؟ تواصل معي.')}
+                </p>
+              </div>
 
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            {settings.contactInfo.email && (
-              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">{tDual('Email', 'البريد الإلكتروني')}</p>
-                <a href={`mailto:${settings.contactInfo.email}`} className="text-primary font-semibold hover:underline break-all">
-                  {settings.contactInfo.email}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4 text-center">
+                  <BadgeCheck className="mx-auto mb-3 h-5 w-5 text-primary" />
+                  <p className="text-sm font-semibold">{tDual('Clear Replies', 'ردود واضحة')}</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4 text-center">
+                  <Clock3 className="mx-auto mb-3 h-5 w-5 text-primary" />
+                  <p className="text-sm font-semibold">{tDual('Usually within 24h', 'عادة خلال 24 ساعة')}</p>
+                </div>
+                <div className="rounded-2xl border border-border/60 bg-background/80 p-4 text-center">
+                  <ArrowRight className="mx-auto mb-3 h-5 w-5 text-primary" />
+                  <p className="text-sm font-semibold">{tDual('Open to opportunities', 'مفتوح للفرص')}</p>
+                </div>
+              </div>
+
+              <Button asChild size="lg" className="glow-effect">
+                <Link to="/contact">
+                  {tDual('Send Message', 'أرسل رسالة')} <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-4 self-start">
+              {settings.contactInfo.email && (
+                <a href={`mailto:${settings.contactInfo.email}`} className="rounded-2xl border border-border/60 bg-background/85 p-5 transition-transform hover:-translate-y-1">
+                  <p className="text-sm text-muted-foreground mb-2">{tDual('Email', 'البريد الإلكتروني')}</p>
+                  <p className="text-primary font-semibold break-all">{settings.contactInfo.email}</p>
                 </a>
-              </div>
-            )}
-            {settings.contactInfo.phone && (
-              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">{tDual('Phone', 'الهاتف')}</p>
-                <a href={`tel:${settings.contactInfo.phone}`} className="text-primary font-semibold hover:underline">
-                  {settings.contactInfo.phone}
+              )}
+              {settings.contactInfo.phone && (
+                <a href={`tel:${settings.contactInfo.phone}`} className="rounded-2xl border border-border/60 bg-background/85 p-5 transition-transform hover:-translate-y-1">
+                  <p className="text-sm text-muted-foreground mb-2">{tDual('Phone', 'الهاتف')}</p>
+                  <p className="text-primary font-semibold">{settings.contactInfo.phone}</p>
                 </a>
-              </div>
-            )}
-            {settings.contactInfo.location && (
-              <div className="card-elevated p-6 rounded-xl border border-border/50 hover:border-primary/30 transition-colors">
-                <p className="text-sm text-muted-foreground mb-2">{tDual('Location', 'الموقع')}</p>
-                <p className="text-primary font-semibold">{t(settings.contactInfo.location)}</p>
-              </div>
-            )}
+              )}
+              {settings.contactInfo.location && (
+                <div className="rounded-2xl border border-border/60 bg-background/85 p-5">
+                  <p className="text-sm text-muted-foreground mb-2">{tDual('Location', 'الموقع')}</p>
+                  <p className="text-primary font-semibold">{t(settings.contactInfo.location)}</p>
+                </div>
+              )}
+            </div>
           </div>
-
-          <Button asChild size="lg" className="glow-effect">
-            <Link to="/contact">
-              {tDual('Send Message', 'أرسل رسالة')} <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
         </div>
       </div>
     </section>
