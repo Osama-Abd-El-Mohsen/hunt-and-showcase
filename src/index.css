@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+=======
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
+>>>>>>> 82e5d035401c1f55a64fac5b197ee97798dc20c1
 
 @tailwind base;
 @tailwind components;
@@ -142,6 +146,7 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 
+<<<<<<< HEAD
   html[lang='ar'] body {
     font-family: 'Cairo', 'Outfit', system-ui, sans-serif;
   }
@@ -169,6 +174,21 @@
 
   ::-webkit-scrollbar-thumb:hover {
     background-color: hsl(var(--primary) / 0.7);
+=======
+  /* Cairo font for Arabic content */
+  html[lang="ar"],
+  html[dir="rtl"],
+  [lang="ar"],
+  [dir="rtl"] {
+    font-family: 'Cairo', 'Outfit', system-ui, sans-serif;
+  }
+
+  html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3,
+  html[lang="ar"] h4, html[lang="ar"] h5, html[lang="ar"] h6,
+  [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3,
+  [dir="rtl"] h4, [dir="rtl"] h5, [dir="rtl"] h6 {
+    font-family: 'Cairo', 'Outfit', system-ui, sans-serif;
+>>>>>>> 82e5d035401c1f55a64fac5b197ee97798dc20c1
   }
 
   h1, h2, h3, h4, h5, h6 {
