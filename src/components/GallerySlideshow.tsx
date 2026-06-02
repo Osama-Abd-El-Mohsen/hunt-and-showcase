@@ -39,10 +39,21 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalIndex, setModalIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
 
   const optimizedThumbImages = useMemo(
     () => images.map((image) => getGalleryOptimizedUrl(image, 240, 40)),
     [images]
+  );
+
+  const optimizedCurrentImage = useMemo(
+    () => getGalleryOptimizedUrl(images[currentIndex], 1280, 78),
+    [currentIndex, images]
+  );
+
+  const optimizedModalImage = useMemo(
+    () => getGalleryOptimizedUrl(images[modalIndex], 1920, 88),
+    [modalIndex, images]
   );
 
   const next = () => {
@@ -71,17 +82,18 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
 
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
+      if (isHovered) return;
       setCurrentIndex((prev) => (prev + 1) % images.length);
-    }, 2000);
+    }, 3400);
 
     return () => window.clearInterval(timer);
-  }, [images.length, isModalOpen]);
+  }, [images.length, isModalOpen, isHovered]);
 
   useEffect(() => {
     if (images.length <= 1) return;
     const nextIndex = (currentIndex + 1) % images.length;
     const preload = new Image();
-    preload.src = images[nextIndex];
+    preload.src = getGalleryOptimizedUrl(images[nextIndex], 1280, 78);
   }, [currentIndex, images.length, images]);
 
   if (images.length === 0) return null;
@@ -89,15 +101,31 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
   return (
     <>
       {/* Main Slideshow */}
-      <div className="relative mx-auto max-w-5xl">
-        <div className="rounded-xl overflow-hidden card-elevated cursor-pointer bg-black/10" onClick={() => openModal(currentIndex)}>
+      <div className="relative mx-auto w-full max-w-5xl" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
+        {/* Persistent counter to ensure visibility even if inner layers overlap */}
+        <div className="absolute top-4 right-4 z-30 bg-background/95 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium text-foreground shadow-md">
+          {currentIndex + 1} / {images.length}
+        </div>
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card/80 px-4 py-3 backdrop-blur-sm">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">Project Media</p>
+            <p className="text-xs text-muted-foreground mt-1">Selected visuals and progress shots</p>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_20px_60px_rgba(0,0,0,0.08)] cursor-pointer" onClick={() => openModal(currentIndex)}>
           <img
-            src={images[currentIndex]}
+            src={optimizedCurrentImage}
             alt={`${projectTitle} screenshot ${currentIndex + 1}`}
-            className="w-full h-auto max-h-[80vh] object-contain transition-opacity duration-200"
-            loading="eager"
+            className="w-full aspect-[16/10] max-h-[70vh] object-cover transition-transform duration-500 hover:scale-[1.01]"
+            loading={currentIndex === 0 ? 'eager' : 'lazy'}
             decoding="async"
           />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/30 via-transparent to-transparent" />
+          {/* Counter (main slideshow) */}
+          <div className="absolute bottom-4 right-4 z-20 bg-background/90 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-medium text-foreground shadow-md">
+            {currentIndex + 1} / {images.length}
+          </div>
         </div>
 
         {/* Navigation Arrows */}
@@ -106,7 +134,7 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
             <Button
               variant="secondary"
               size="icon"
-              className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background"
+              className="absolute left-3 top-[56%] -translate-y-1/2 rounded-full bg-background/85 backdrop-blur-sm hover:bg-background shadow-lg"
               onClick={(e) => { e.stopPropagation(); prev(); }}
             >
               <ChevronLeft className="h-5 w-5" />
@@ -114,7 +142,7 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
             <Button
               variant="secondary"
               size="icon"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-background/80 backdrop-blur-sm hover:bg-background"
+              className="absolute right-3 top-[56%] -translate-y-1/2 rounded-full bg-background/85 backdrop-blur-sm hover:bg-background shadow-lg"
               onClick={(e) => { e.stopPropagation(); next(); }}
             >
               <ChevronRight className="h-5 w-5" />
@@ -122,17 +150,17 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
           </>
         )}
 
-        {/* Dots Indicator */}
+        {/* Progress Dots */}
         {images.length > 1 && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 rounded-full border border-border/70 bg-background/80 px-3 py-2 backdrop-blur-md shadow-lg">
             {images.map((_, index) => (
               <button
                 key={index}
                 onClick={(e) => { e.stopPropagation(); setCurrentIndex(index); }}
-                className={`w-2 h-2 rounded-full transition-all ${
+                className={`h-2 rounded-full transition-all ${
                   index === currentIndex
-                    ? 'bg-primary w-6'
-                    : 'bg-foreground/30 hover:bg-foreground/50'
+                    ? 'bg-primary w-8'
+                    : 'bg-foreground/25 hover:bg-foreground/45 w-2.5'
                 }`}
               />
             ))}
@@ -142,15 +170,15 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
 
       {/* Thumbnails */}
       {images.length > 1 && (
-        <div className="flex gap-2 mt-4 overflow-x-auto pb-2 max-w-5xl mx-auto">
+        <div className="mt-4 grid grid-cols-4 gap-2 overflow-x-auto pb-1 sm:grid-cols-5 lg:grid-cols-6 max-w-5xl mx-auto">
           {images.map((image, index) => (
             <button
               key={index}
               onClick={() => setCurrentIndex(index)}
-              className={`flex-shrink-0 w-16 h-12 rounded-lg overflow-hidden transition-all ${
+              className={`relative aspect-[4/3] rounded-xl overflow-hidden transition-all border ${
                 index === currentIndex
-                  ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                  : 'opacity-60 hover:opacity-100'
+                  ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background'
+                  : 'border-border/70 opacity-65 hover:opacity-100 hover:border-primary/30'
               }`}
             >
               <img
@@ -179,7 +207,7 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
             </Button>
 
             <img
-              src={images[modalIndex]}
+              src={optimizedModalImage}
               alt={`${projectTitle} screenshot ${modalIndex + 1}`}
               className="max-w-full max-h-[85vh] object-contain rounded-lg"
               loading="eager"
@@ -208,7 +236,7 @@ const GallerySlideshow: React.FC<GallerySlideshowProps> = ({ images, projectTitl
             )}
 
             {/* Counter */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-background/80 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium">
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-background/90 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium text-foreground shadow-md">
               {modalIndex + 1} / {images.length}
             </div>
           </div>

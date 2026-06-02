@@ -11,14 +11,43 @@ interface ProjectCardProps {
   project: Project;
 }
 
+const getOptimizedProjectImage = (src: string, width: number, quality: number) => {
+  try {
+    const url = new URL(src);
+
+    if (url.hostname.includes('unsplash.com') || url.hostname.includes('imgix.net')) {
+      url.searchParams.set('auto', 'format');
+      url.searchParams.set('fit', 'max');
+      url.searchParams.set('w', String(width));
+      url.searchParams.set('q', String(quality));
+      return url.toString();
+    }
+
+    if (url.pathname.includes('/storage/v1/object/public/')) {
+      url.pathname = url.pathname.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/');
+      url.searchParams.set('width', String(width));
+      url.searchParams.set('quality', String(quality));
+      return url.toString();
+    }
+
+    return src;
+  } catch {
+    return src;
+  }
+};
+
 const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
   const { t } = useLanguage();
+  const projectImage = getOptimizedProjectImage(project.image, 900, 72);
 
   return (
-    <div className="group card-elevated h-full overflow-hidden transition-all duration-300 hover:scale-[1.02] flex flex-col">
+    <div
+      className="group card-elevated h-full overflow-hidden transition-all duration-300 hover:scale-[1.02] flex flex-col"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '420px 560px' }}
+    >
       <Link to={`/projects/${project.id}`} className="block relative h-48 overflow-hidden">
         <img
-          src={project.image}
+          src={projectImage}
           alt={t(project.title)}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
           loading="lazy"

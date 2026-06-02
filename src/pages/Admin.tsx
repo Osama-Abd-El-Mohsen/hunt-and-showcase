@@ -26,8 +26,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import AdminProjectPreview from '@/components/AdminProjectPreview';
+import ProjectSpecifications from '@/components/ProjectSpecifications';
 import { TranslationInput } from '@/components/TranslationInput';
 import { parseLocalized, serializeLocalized } from '@/contexts/LanguageContext';
+import { ProjectSpecification } from '@/contexts/ProjectsContext';
 
 const localized = (en: string, ar: string) => JSON.stringify({ en, ar });
 
@@ -108,6 +110,36 @@ interface ProjectFormData {
 
 const defaultSectionOrder: ProjectSectionType[] = ['hero', 'markdown', 'embeds', 'gallery'];
 
+interface SpecificationEditorRow extends ProjectSpecification {
+  id: string;
+}
+
+const createSpecificationId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `spec-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+};
+
+const createEmptySpecification = (): SpecificationEditorRow => ({
+  id: createSpecificationId(),
+  label: '',
+  value: '',
+  unit: '',
+  icon: '',
+});
+
+const normalizeSpecificationRows = (specifications: ProjectSpecification[]) =>
+  specifications
+    .map(specification => ({
+      label: specification.label.trim(),
+      value: specification.value.trim(),
+      unit: specification.unit?.trim() || '',
+      icon: specification.icon?.trim() || '',
+    }))
+    .filter(specification => specification.label && specification.value);
+
 const emptyForm: ProjectFormData = {
   title: '',
   description: '',
@@ -140,10 +172,13 @@ interface AdminProjectFormProps {
   settings: any;
   stepsList: ProjectStep[];
   setStepsList: React.Dispatch<React.SetStateAction<ProjectStep[]>>;
+  specificationsList: SpecificationEditorRow[];
+  setSpecificationsList: React.Dispatch<React.SetStateAction<SpecificationEditorRow[]>>;
 }
 
-export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, handleChange, handleSubmit, closeEditor, setIsPreviewOpen, editingId, setFormData, settings, stepsList, setStepsList }) => {
+export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, handleChange, handleSubmit, closeEditor, setIsPreviewOpen, editingId, setFormData, settings, stepsList, setStepsList, specificationsList, setSpecificationsList }) => {
   const allowed = settings.projectTypeTemplates?.[formData.projectType] || ['title', 'description', 'image', 'technologies', 'category', 'subCategory', 'sectionOrder'];
+  const [draggedSpecificationId, setDraggedSpecificationId] = useState<string | null>(null);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 mt-4">
@@ -474,6 +509,112 @@ export const AdminProjectForm: React.FC<AdminProjectFormProps> = ({ formData, ha
         </div>
       )}
 
+      <div>
+        <div className="flex items-start justify-between gap-4 mb-2">
+          <div>
+            <label className="block text-sm font-medium">Project Specifications</label>
+            <p className="text-xs text-muted-foreground mt-1">Add engineering data rows, reorder them by dragging, and leave unused rows blank to hide them.</p>
+          </div>
+          <Button type="button" onClick={() => setSpecificationsList(prev => [...prev, createEmptySpecification()])}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Specification
+          </Button>
+        </div>
+
+        <div className="space-y-3">
+          {specificationsList.map((specification, idx) => (
+            <div
+              key={specification.id}
+              draggable
+              onDragStart={() => setDraggedSpecificationId(specification.id)}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={() => {
+                if (!draggedSpecificationId || draggedSpecificationId === specification.id) return;
+                setSpecificationsList(prev => {
+                  const next = [...prev];
+                  const fromIndex = next.findIndex(item => item.id === draggedSpecificationId);
+                  const toIndex = next.findIndex(item => item.id === specification.id);
+                  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return prev;
+                  const [moved] = next.splice(fromIndex, 1);
+                  const insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
+                  next.splice(insertIndex, 0, moved);
+                  return next;
+                });
+                setDraggedSpecificationId(null);
+              }}
+              onDragEnd={() => setDraggedSpecificationId(null)}
+              className="rounded-xl border border-border bg-secondary/20 p-4 shadow-sm transition-all hover:border-primary/30 hover:bg-secondary/30 cursor-grab active:cursor-grabbing"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex flex-col items-center gap-2 pt-1 text-muted-foreground">
+                  <GripVertical className="h-5 w-5" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{idx + 1}</span>
+                </div>
+
+                <div className="flex-1 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                  <Input
+                    value={specification.label}
+                    onChange={(e) => {
+                      const next = [...specificationsList];
+                      next[idx] = { ...next[idx], label: e.target.value };
+                      setSpecificationsList(next);
+                    }}
+                    placeholder="Label, e.g. Cooling Load"
+                  />
+                  <Input
+                    value={specification.value}
+                    onChange={(e) => {
+                      const next = [...specificationsList];
+                      next[idx] = { ...next[idx], value: e.target.value };
+                      setSpecificationsList(next);
+                    }}
+                    placeholder="Value, e.g. 14"
+                  />
+                  <Input
+                    value={specification.unit || ''}
+                    onChange={(e) => {
+                      const next = [...specificationsList];
+                      next[idx] = { ...next[idx], unit: e.target.value };
+                      setSpecificationsList(next);
+                    }}
+                    placeholder="Optional unit, e.g. TR"
+                  />
+                  <Input
+                    value={specification.icon || ''}
+                    onChange={(e) => {
+                      const next = [...specificationsList];
+                      next[idx] = { ...next[idx], icon: e.target.value };
+                      setSpecificationsList(next);
+                    }}
+                    placeholder="Optional icon, e.g. ⚙️"
+                  />
+                </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => setSpecificationsList(specificationsList.filter((_, i) => i !== idx))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-border/70 bg-background/60 p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h4 className="font-semibold">Live Preview</h4>
+              <p className="text-xs text-muted-foreground">This updates as you edit the rows above.</p>
+            </div>
+          </div>
+          <ProjectSpecifications specifications={specificationsList} compact />
+        </div>
+      </div>
+
       {allowed.includes('sectionOrder') && (
         <div>
           <label className="block text-sm font-medium mb-2">Section Order</label>
@@ -552,6 +693,7 @@ const Admin: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<ProjectFormData>(emptyForm);
   const [stepsList, setStepsList] = useState<ProjectStep[]>([]);
+  const [specificationsList, setSpecificationsList] = useState<SpecificationEditorRow[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // Settings form states
@@ -720,6 +862,10 @@ const Admin: React.FC = () => {
         sectionOrder: project.sectionOrder || [...defaultSectionOrder],
       });
       setStepsList(project.steps || []);
+      setSpecificationsList((project.specifications || []).map(specification => ({
+        ...specification,
+        id: createSpecificationId(),
+      })));
     } else {
       setEditingId(null);
       // Initialize new project form with proper defaults based on project type
@@ -731,6 +877,7 @@ const Admin: React.FC = () => {
       };
       setFormData(defaultFormData);
       setStepsList([]);
+      setSpecificationsList([]);
     }
     setIsFormOpen(false);
     setShowEditor(true);
@@ -739,12 +886,15 @@ const Admin: React.FC = () => {
   const availableTemplateFields = [
     'title', 'description', 'image', 'technologies', 'category', 'subCategory',
     'embedLink', 'modelDemoUrl', 'link', 'github', 'markdownContent', 'embeds', 'gallery', 'steps', 'sectionOrder'
+    ,'specifications'
   ];
 
   const closeEditor = () => {
     setShowEditor(false);
     setEditingId(null);
     setFormData(emptyForm);
+    setStepsList([]);
+    setSpecificationsList([]);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -841,6 +991,7 @@ const Admin: React.FC = () => {
         image: (imagePart || '').trim(),
       };
     });
+    const specifications = normalizeSpecificationRows(specificationsList);
     
     const projectData: any = { projectType: formData.projectType, sectionOrder: formData.sectionOrder };
     if (allowed.includes('title')) projectData.title = formData.title;
@@ -856,6 +1007,7 @@ const Admin: React.FC = () => {
     if (allowed.includes('embeds')) projectData.embeds = embeds;
     if (allowed.includes('gallery') && gallery.length > 0) projectData.gallery = gallery;
     if (allowed.includes('steps') && steps.length > 0) projectData.steps = steps;
+    projectData.specifications = specifications;
 
     if (editingId) {
       updateProject(editingId, projectData).then(() => {
@@ -1253,6 +1405,10 @@ const Admin: React.FC = () => {
     
     setFormData(newFormData);
     setStepsList(project.steps || []);
+      setSpecificationsList((project.specifications || []).map(specification => ({
+        ...specification,
+        id: createSpecificationId(),
+      })));
     setEditingId(null);
     setShowEditor(true);
     toast.success('Project duplicated. Make changes and save as new project.');
@@ -1609,6 +1765,8 @@ const Admin: React.FC = () => {
                         settings={settings}
                         stepsList={stepsList}
                         setStepsList={setStepsList}
+                        specificationsList={specificationsList}
+                        setSpecificationsList={setSpecificationsList}
                       />
                     </div>
                   </div>
@@ -2315,59 +2473,19 @@ const Admin: React.FC = () => {
             settings={settings}
             stepsList={stepsList}
             setStepsList={setStepsList}
+            specificationsList={specificationsList}
+            setSpecificationsList={setSpecificationsList}
           />
         </DialogContent>
       </Dialog>
 
       {/* Preview Dialog */}
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Project Preview</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="aspect-video rounded-lg overflow-hidden">
-              {formData.image ? (
-                <img src={formData.image} alt={formData.title} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground">No image</div>
-              )}
-            </div>
-            <div>
-              <h3 className="text-xl font-bold">{formData.title}</h3>
-              <p className="text-muted-foreground">{formData.category} • {formData.subCategory}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">{formData.description}</p>
-            </div>
-            {formData.steps && formData.steps.split('\n').length > 0 && (
-              <div>
-                <h4 className="font-semibold mb-2">Steps</h4>
-                <div className="space-y-3">
-                  {formData.steps.split('\n').map((line, i) => {
-                    const [preview, img] = line.split('|');
-                    return (
-                      <div key={i} className="flex items-center gap-3">
-                        {img ? (
-                          <img src={img.trim()} alt={preview} className="w-20 h-12 object-cover rounded" />
-                        ) : (
-                          <div className="w-20 h-12 bg-muted rounded" />
-                        )}
-                        <div>
-                          <div className="font-medium">{preview?.trim()}</div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setIsPreviewOpen(false)}>Close</Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AdminProjectPreview
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        formData={formData}
+        specifications={specificationsList}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>

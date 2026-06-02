@@ -224,7 +224,7 @@ const Projects: React.FC = () => {
               <div
                 key={project.id}
                 className="animate-slide-up"
-                style={{ animationDelay: `${index * 0.1}s` }}
+                style={{ animationDelay: `${Math.min(index * 0.03, 0.12)}s`, willChange: 'transform, opacity' }}
               >
                 <ProjectCard project={project} />
               </div>

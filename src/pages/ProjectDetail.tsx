@@ -7,6 +7,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import GallerySlideshow from '@/components/GallerySlideshow';
+import ProjectSpecifications from '@/components/ProjectSpecifications';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSiteSettings } from '@/contexts/SiteSettingsContext';
 
@@ -64,6 +65,8 @@ const ProjectDetail: React.FC = () => {
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [panOrigin, setPanOrigin] = useState({ x: 0, y: 0 });
+  const stepNavLockRef = useRef<number | null>(null);
+  const stepNavUnlockTimerRef = useRef<number | null>(null);
 
   const project = projects.find(p => p.id === id);
   const projectTitle = project ? t(project.title) : '';
@@ -87,12 +90,33 @@ const ProjectDetail: React.FC = () => {
       : [project.image];
   }, [project]);
 
+  const currentStep = project?.steps?.[activeStepIndex];
+
+  const jumpToStep = (idx: number) => {
+    setActiveStepIndex(idx);
+    stepNavLockRef.current = idx;
+
+    if (stepNavUnlockTimerRef.current) {
+      window.clearTimeout(stepNavUnlockTimerRef.current);
+    }
+
+    stepNavUnlockTimerRef.current = window.setTimeout(() => {
+      if (stepNavLockRef.current === idx) {
+        stepNavLockRef.current = null;
+      }
+    }, 700);
+
+    document.getElementById(`step-${idx + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   useEffect(() => {
     if (!project || !showFloatingStepsNav || !project.steps?.length) return;
 
     const observer = new IntersectionObserver(
       entries => {
-        const visibleEntry = entries.find(entry => entry.isIntersecting);
+        const visibleEntry = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
 
         if (!visibleEntry) {
           return;
@@ -105,10 +129,14 @@ const ProjectDetail: React.FC = () => {
 
         const nextIndex = Number(indexAttr);
         if (!Number.isNaN(nextIndex)) {
+          if (stepNavLockRef.current !== null && stepNavLockRef.current !== nextIndex) {
+            return;
+          }
+
           setActiveStepIndex(nextIndex);
         }
       },
-      { threshold: 0.5 }
+      { threshold: [0.25, 0.5, 0.75], rootMargin: '-15% 0px -50% 0px' }
     );
 
     const elements = project.steps
@@ -122,6 +150,14 @@ const ProjectDetail: React.FC = () => {
 
     return () => observer.disconnect();
   }, [project, showFloatingStepsNav]);
+
+  useEffect(() => {
+    return () => {
+      if (stepNavUnlockTimerRef.current) {
+        window.clearTimeout(stepNavUnlockTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPanning) return;
@@ -250,102 +286,105 @@ const ProjectDetail: React.FC = () => {
     };
 
     return (
-      <div key="hero" className="grid lg:grid-cols-2 gap-8 mb-12">
-        <div className="rounded-xl overflow-hidden card-elevated p-3 sm:p-4 bg-gradient-to-b from-background to-secondary/20">
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('Project Media')}</p>
-            {heroMedia.length > 1 && (
-              <Badge variant="outline" className="text-[10px] px-2 py-0.5">
-                {heroMedia.length} Images
+      <>
+      <div key="hero" className="mb-8 overflow-hidden rounded-3xl border border-border/60 bg-gradient-to-br from-background via-background to-secondary/10 shadow-[0_24px_60px_rgba(0,0,0,0.08)]">
+        <div className="grid items-start gap-0 lg:grid-cols-2">
+          <div className="self-start border-b border-border/60 bg-background/70 p-3 sm:p-4 lg:border-b-0 lg:border-r lg:p-4 xl:p-5">
+            <GallerySlideshow images={heroMedia} projectTitle={project.title} />
+          </div>
+
+          <div className="flex flex-col gap-5 p-4 sm:p-5 lg:p-6 xl:p-7">
+            <div className="space-y-4">
+              <Badge variant="secondary" className="w-fit">
+                {t(project.category)}
               </Badge>
-            )}
-          </div>
-          <GallerySlideshow images={heroMedia} projectTitle={project.title} />
-        </div>
-        
-        <div className="flex flex-col justify-center">
-          <Badge variant="secondary" className="w-fit mb-4">
-            {t(project.category)}
-          </Badge>
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">{projectTitle}</h1>
-          <p className="text-muted-foreground mb-6">{projectDescription}</p>
-          
-          {/* Enhanced Skills Tags */}
-          <div className="mb-6">
-            <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wider">Tech Stack</p>
-            <div className="flex flex-wrap gap-2">
-              {project.technologies.map(tech => (
-                <Badge key={tech} variant="outline" className="px-3 py-1 text-xs border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 transition-colors">
-                  {tech}
-                </Badge>
-              ))}
+              <div className="space-y-3">
+                <h1 className="max-w-2xl text-3xl md:text-[2.6rem] font-bold tracking-tight leading-tight">{projectTitle}</h1>
+                <p className="max-w-2xl text-muted-foreground leading-relaxed">{projectDescription}</p>
+              </div>
             </div>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap gap-3 mb-6">
-            {project.github && (
-              <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
-                <a href={project.github} target="_blank" rel="noopener noreferrer">
-                  <Github className="mr-2 h-4 w-4" />
-                  {t(settings.widgetTitles['code'])}
-                </a>
-              </Button>
-            )}
-            {project.link && (
-              <Button className="glow-effect" asChild>
-                <a href={project.link} target="_blank" rel="noopener noreferrer">
-                  <FileText className="mr-2 h-4 w-4" />
-                  {t(settings.widgetTitles['view-report'])}
-                </a>
-              </Button>
-            )}
-          </div>
+            <div className="rounded-2xl border border-border/60 bg-card/70 p-4 sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted-foreground mb-3">Tech Stack</p>
+              <div className="flex flex-wrap gap-2">
+                {project.technologies.map(tech => (
+                  <Badge key={tech} variant="outline" className="px-3 py-1 text-xs border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 transition-colors">
+                    {tech}
+                  </Badge>
+                ))}
+              </div>
+            </div>
 
-          {/* Social Share Buttons */}
-          <div className="pt-4 border-t border-border/30">
-            <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Share Project</p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => shareOnSocial('linkedin')}
-                className="gap-2 border-primary/20 hover:bg-primary/10"
-              >
-                <Linkedin className="h-4 w-4" />
-                LinkedIn
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => shareOnSocial('twitter')}
-                className="gap-2 border-primary/20 hover:bg-primary/10"
-              >
-                <Twitter className="h-4 w-4" />
-                Twitter
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => shareOnSocial('email')}
-                className="gap-2 border-primary/20 hover:bg-primary/10"
-              >
-                <Mail className="h-4 w-4" />
-                Email
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={copyLink}
-                className="gap-2 border-primary/20 hover:bg-primary/10"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {copied ? 'Copied!' : 'Copy Link'}
-              </Button>
+            <div className="flex flex-wrap gap-3">
+              {project.github && (
+                <Button variant="secondary" className="bg-secondary hover:bg-secondary/80" asChild>
+                  <a href={project.github} target="_blank" rel="noopener noreferrer">
+                    <Github className="mr-2 h-4 w-4" />
+                    {t(settings.widgetTitles['code'])}
+                  </a>
+                </Button>
+              )}
+              {project.link && (
+                <Button className="glow-effect" asChild>
+                  <a href={project.link} target="_blank" rel="noopener noreferrer">
+                    <FileText className="mr-2 h-4 w-4" />
+                    {t(settings.widgetTitles['view-report'])}
+                  </a>
+                </Button>
+              )}
+            </div>
+
+            <div className="pt-4 border-t border-border/30">
+              <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Share Project</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => shareOnSocial('linkedin')}
+                  className="gap-2 border-primary/20 hover:bg-primary/10"
+                >
+                  <Linkedin className="h-4 w-4" />
+                  LinkedIn
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => shareOnSocial('twitter')}
+                  className="gap-2 border-primary/20 hover:bg-primary/10"
+                >
+                  <Twitter className="h-4 w-4" />
+                  Twitter
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => shareOnSocial('email')}
+                  className="gap-2 border-primary/20 hover:bg-primary/10"
+                >
+                  <Mail className="h-4 w-4" />
+                  Email
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={copyLink}
+                  className="gap-2 border-primary/20 hover:bg-primary/10"
+                >
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copied ? 'Copied!' : 'Copy Link'}
+                </Button>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {project.specifications && project.specifications.length > 0 && (
+        <div className="mb-10">
+          <ProjectSpecifications specifications={project.specifications} compact />
+        </div>
+        )}
+        </>
     );
   };
 
@@ -447,8 +486,16 @@ const ProjectDetail: React.FC = () => {
     };
 
     return (
-      <section key="steps" className="mb-12">
-        <h2 className="text-2xl font-bold mb-6">{t(settings.widgetTitles['project-steps'])}</h2>
+      <section key="steps" className="mb-12 scroll-mt-28">
+        <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">{t(settings.widgetTitles['project-steps'])}</h2>
+            <p className="text-sm text-muted-foreground mt-1">Chronological execution details, organized for fast scanning.</p>
+          </div>
+          <div className="rounded-full border border-border/70 bg-secondary/10 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            {project.steps.length} steps
+          </div>
+        </div>
         <div className="space-y-6">
           {project.steps.map((step, idx) => (
             (() => {
@@ -461,11 +508,12 @@ const ProjectDetail: React.FC = () => {
               key={idx}
               id={`step-${idx + 1}`}
               className="card-elevated overflow-hidden hover:shadow-lg transition-shadow duration-300"
+              style={{ contentVisibility: 'auto', containIntrinsicSize: '720px 560px' }}
             >
               {/* Step Header */}
-              <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 to-primary/5 flex items-center gap-4">
+              <div className="p-4 sm:p-6 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent flex items-center gap-4">
                 <div className="flex-shrink-0">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground text-lg font-bold">
+                  <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary text-primary-foreground text-lg font-bold shadow-md">
                     {idx + 1}
                   </div>
                 </div>
@@ -480,15 +528,14 @@ const ProjectDetail: React.FC = () => {
               </div>
 
               {/* Step Content */}
-              <div className="p-4 sm:p-6 md:grid md:grid-cols-2 md:gap-6 md:items-start">
+              <div className="p-4 sm:p-6 md:grid md:grid-cols-[1.12fr_0.88fr] md:gap-6 md:items-start">
                 {/* Image */}
                 {step.image ? (
-                  <div className={`w-full md:w-[70%] mx-auto rounded-lg overflow-hidden bg-muted group relative ${stepIsRTL ? 'md:order-1' : 'md:order-2'}`}>
+                  <div className={`w-full mx-auto rounded-xl overflow-hidden bg-muted group relative min-h-[280px] md:min-h-[360px] ${stepIsRTL ? 'md:order-1' : 'md:order-2'}`}>
                     <img 
                       src={step.image} 
                       alt={stepTitle || stepDescription || `Step ${idx + 1}`} 
-                      className="w-full h-auto object-cover cursor-zoom-in" 
-                      style={{ minHeight: '200px' }}
+                      className="w-full h-full object-cover cursor-zoom-in" 
                       loading="lazy"
                       decoding="async"
                       onClick={() => {
@@ -610,55 +657,95 @@ const ProjectDetail: React.FC = () => {
   return (
     <div className="min-h-screen pt-20 pb-12">
       {showFloatingStepsNav && (
-        <aside className="fixed right-4 top-1/2 -translate-y-1/2 z-40 hidden xl:block pointer-events-none">
-          <div className="pointer-events-auto card-elevated rounded-xl px-3 py-3 max-h-[70vh] overflow-y-auto w-44">
-            <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Steps</p>
-            <div className="space-y-2">
-              {project.steps!.map((step, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    document.getElementById(`step-${idx + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className={`w-full text-left text-sm rounded-md px-2 py-1.5 border transition-colors ${
-                    activeStepIndex === idx
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background border-border hover:bg-secondary'
-                  }`}
-                >
-                  <span className="font-semibold mr-2">{idx + 1}.</span>
-                  {t(step.title) || `Step ${idx + 1}`}
-                </button>
-              ))}
+        <>
+          <aside className="fixed right-4 top-1/2 -translate-y-1/2 z-40 hidden xl:block pointer-events-none">
+            <div className="pointer-events-auto w-60 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-xl backdrop-blur-md lg:w-64">
+              <div className="mb-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">Step Navigator</p>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">Current step</p>
+                    <p className="truncate font-semibold text-sm">{currentStep ? t(currentStep.title) || `Step ${activeStepIndex + 1}` : `Step ${activeStepIndex + 1}`}</p>
+                  </div>
+                  <div className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                    {activeStepIndex + 1}/{project.steps!.length}
+                  </div>
+                </div>
+                <div className="mt-3 h-1.5 rounded-full bg-secondary/70 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{ width: `${((activeStepIndex + 1) / project.steps!.length) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <div className="max-h-[54vh] overflow-y-auto pr-1 space-y-2">
+                {project.steps!.map((step, idx) => {
+                  const isActive = activeStepIndex === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        jumpToStep(idx);
+                      }}
+                      className={`w-full overflow-hidden rounded-xl border p-3 text-left transition-all ${
+                        isActive
+                          ? 'border-primary bg-primary/10 shadow-sm'
+                          : 'border-border/70 bg-background/70 hover:border-primary/30 hover:bg-secondary/40'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isActive ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}`}>
+                          {idx + 1}
+                        </div>
+                        <div className="min-w-0 flex-1 overflow-hidden">
+                          <p className="truncate text-sm font-semibold leading-snug">{t(step.title) || `Step ${idx + 1}`}</p>
+                          <p className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{isActive ? 'Active' : 'Jump to step'}</p>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </aside>
-      )}
+          </aside>
 
-      {showFloatingStepsNav && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 xl:hidden w-[calc(100%-2rem)] max-w-md pointer-events-none">
-          <div className="pointer-events-auto card-elevated rounded-xl px-3 py-2">
-            <div className="flex items-center gap-2 overflow-x-auto">
-              {project.steps!.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    document.getElementById(`step-${idx + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className={`h-8 min-w-8 px-2 rounded-md text-xs font-semibold border ${
-                    activeStepIndex === idx
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background border-border'
-                  }`}
-                >
-                  {idx + 1}
-                </button>
-              ))}
+          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 xl:hidden w-[calc(100%-2rem)] max-w-2xl pointer-events-none">
+            <div className="pointer-events-auto rounded-2xl border border-border/70 bg-card/90 p-3 shadow-xl backdrop-blur-md">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">Step Navigator</p>
+                  <p className="truncate text-sm font-semibold">{currentStep ? t(currentStep.title) || `Step ${activeStepIndex + 1}` : `Step ${activeStepIndex + 1}`}</p>
+                </div>
+                <div className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                  {activeStepIndex + 1}/{project.steps!.length}
+                </div>
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {project.steps!.map((step, idx) => {
+                  const isActive = activeStepIndex === idx;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        jumpToStep(idx);
+                      }}
+                      className={`flex max-w-full items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                        isActive
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background hover:bg-secondary'
+                      }`}
+                    >
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-current/20 text-[10px]">{idx + 1}</span>
+                      <span className="max-w-[7rem] truncate">{t(step.title) || `Step ${idx + 1}`}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       <div className="container mx-auto px-4 md:px-6">
@@ -671,7 +758,8 @@ const ProjectDetail: React.FC = () => {
         {/* Main Content */}
         <div>
           {/* Render sections in order */}
-          {sectionOrder.map(section => (
+          {renderHeroSection()}
+          {sectionOrder.filter(section => section !== 'hero').map(section => (
             <div key={section} id={`section-${section}`} className="scroll-mt-24">
               {renderSection(section)}
             </div>

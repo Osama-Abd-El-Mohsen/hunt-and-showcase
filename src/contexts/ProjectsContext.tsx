@@ -9,6 +9,13 @@ export interface ProjectEmbed {
   enabled?: boolean; // Toggle to show/hide embed
 }
 
+export interface ProjectSpecification {
+  label: string;
+  value: string;
+  unit?: string;
+  icon?: string;
+}
+
 export type ProjectSectionType = 'hero' | 'markdown' | 'embeds' | 'gallery' | 'steps' | 'beforeAfter';
 export type ProjectType = 'ML' | 'Data Analysis' | 'MEP';
 
@@ -37,6 +44,7 @@ export interface Project {
   embeds?: ProjectEmbed[];
   gallery?: string[];
   beforeAfter?: { before: string; after: string };
+  specifications?: ProjectSpecification[];
   sectionOrder?: ProjectSectionType[];
   displayOrder?: number;
 }
@@ -53,6 +61,25 @@ interface ProjectsContextType {
 const ProjectsContext = createContext<ProjectsContextType | undefined>(undefined);
 
 const isStringArray = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+const normalizeSpecification = (specification: unknown): ProjectSpecification | null => {
+  if (!specification || typeof specification !== 'object') return null;
+
+  const spec = specification as Record<string, unknown>;
+  const label = typeof spec.label === 'string' ? spec.label.trim() : '';
+  const value = typeof spec.value === 'string' ? spec.value.trim() : '';
+  const unit = typeof spec.unit === 'string' ? spec.unit.trim() : '';
+  const icon = typeof spec.icon === 'string' ? spec.icon.trim() : '';
+
+  if (!label || !value) return null;
+
+  return {
+    label,
+    value,
+    unit: unit || undefined,
+    icon: icon || undefined,
+  };
+};
 
 const normalizeProject = (project: Partial<Project> & { id?: unknown }): Project => {
   const projectType = project.projectType;
@@ -73,6 +100,9 @@ const normalizeProject = (project: Partial<Project> & { id?: unknown }): Project
     markdownContent: typeof project.markdownContent === 'string' ? project.markdownContent : undefined,
     embeds: Array.isArray(project.embeds) ? project.embeds.filter((embed): embed is ProjectEmbed => Boolean(embed) && typeof embed === 'object' && typeof embed.url === 'string') : [],
     gallery: isStringArray(project.gallery) ? project.gallery : [],
+    specifications: Array.isArray(project.specifications)
+      ? project.specifications.map(normalizeSpecification).filter((spec): spec is ProjectSpecification => Boolean(spec))
+      : [],
     beforeAfter:
       project.beforeAfter &&
       typeof project.beforeAfter === 'object' &&
@@ -106,6 +136,7 @@ function rowToProject(row: Record<string, unknown>): Project {
     markdownContent: row.markdown_content as string | undefined,
     embeds: row.embeds as ProjectEmbed[] | undefined,
     gallery: (row.gallery as string[]) ?? [],
+    specifications: (row.project_specifications as ProjectSpecification[]) ?? [],
     steps: (row.steps as ProjectStep[]) ?? [],
     beforeAfter: row.before_after as { before: string; after: string } | undefined,
     sectionOrder: (row.section_order as ProjectSectionType[]) ?? ['hero', 'markdown', 'embeds', 'gallery'],
@@ -129,6 +160,7 @@ function projectToRow(project: Omit<Project, 'id'>): Record<string, unknown> {
     embeds: project.embeds ?? [],
     steps: project.steps ?? [],
     gallery: project.gallery ?? [],
+    project_specifications: project.specifications ?? [],
     before_after: project.beforeAfter ?? null,
     section_order: project.sectionOrder ?? ['hero', 'markdown', 'embeds', 'gallery'],
     display_order: project.displayOrder ?? 0,
@@ -255,6 +287,7 @@ export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (updates.embeds !== undefined) row.embeds = updates.embeds ?? [];
     if (updates.steps !== undefined) row.steps = updates.steps ?? [];
     if (updates.gallery !== undefined) row.gallery = updates.gallery ?? [];
+    if (updates.specifications !== undefined) row.project_specifications = updates.specifications ?? [];
     if (updates.beforeAfter !== undefined) row.before_after = updates.beforeAfter ?? null;
     if (updates.sectionOrder !== undefined) row.section_order = updates.sectionOrder;
     if (updates.displayOrder !== undefined) row.display_order = updates.displayOrder;

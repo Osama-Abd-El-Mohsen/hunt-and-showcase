@@ -3,14 +3,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { parseLocalized } from '@/contexts/LanguageContext';
+import ProjectSpecifications from '@/components/ProjectSpecifications';
+import { ProjectSpecification } from '@/contexts/ProjectsContext';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   formData: any;
+  specifications?: ProjectSpecification[];
 }
 
-const AdminProjectPreview: React.FC<Props> = ({ isOpen, onClose, formData }) => {
+const AdminProjectPreview: React.FC<Props> = ({ isOpen, onClose, formData, specifications = [] }) => {
   if (!formData) return null;
 
   const techs = (formData.technologies || '').split(',').map((t: string) => t.trim()).filter(Boolean);
@@ -36,6 +39,10 @@ const AdminProjectPreview: React.FC<Props> = ({ isOpen, onClose, formData }) => 
                 <pre className="whitespace-pre-wrap text-sm font-mono">{formData.markdownContent}</pre>
               </div>
             )}
+
+            <div className="mt-4">
+              <ProjectSpecifications specifications={specifications} compact />
+            </div>
 
             {gallery.length > 0 && (
               <div className="mt-4">
