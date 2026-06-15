@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 type Language = 'en' | 'ar';
 
@@ -20,40 +20,15 @@ interface LanguageContextType {
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
-
-<<<<<<< HEAD
 const getInitialLanguage = (): Language => {
   if (typeof window === 'undefined') {
     return 'en';
   }
-=======
-// Translation cache (persisted in localStorage) — key: `${target}:${source}` => translated text
-const CACHE_KEY = 'auto_translation_cache_v1';
-const loadCache = (): Record<string, string> => {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-};
-const saveCache = (cache: Record<string, string>) => {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    /* ignore quota */
-  }
-};
-
-export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>('en');
-  const cacheRef = useRef<Record<string, string>>(loadCache());
-  const pendingRef = useRef<Set<string>>(new Set());
-  const [, forceRender] = useState(0);
->>>>>>> 82e5d035401c1f55a64fac5b197ee97798dc20c1
 
   const savedLang = window.localStorage.getItem('site_language');
   return savedLang === 'ar' ? 'ar' : 'en';
 };
+
 
 const syncDocumentLanguage = (lang: Language) => {
   if (typeof document === 'undefined') {
@@ -73,6 +48,10 @@ const syncDocumentLanguage = (lang: Language) => {
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => getInitialLanguage());
 
+
+
+
+
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
     localStorage.setItem('site_language', lang);
@@ -83,60 +62,21 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     syncDocumentLanguage(language);
   }, [language]);
 
-  const requestTranslation = useCallback((source: string, target: Language) => {
-    const key = `${target}:${source}`;
-    if (cacheRef.current[key] !== undefined) return;
-    if (pendingRef.current.has(key)) return;
-    pendingRef.current.add(key);
+  const tMeta = (text: string | undefined) => {
+  const localized = parseLocalized(text);
 
-    const langpair = target === 'ar' ? 'en|ar' : 'ar|en';
-    fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=${langpair}`)
-      .then((r) => r.json())
-      .then((data) => {
-        const translated = (data?.responseData?.translatedText || '').trim();
-        if (translated) {
-          cacheRef.current[key] = translated;
-          saveCache(cacheRef.current);
-          forceRender((n) => n + 1);
-        }
-      })
-      .catch(() => {
-        /* keep silent; will retry on next render */
-      })
-      .finally(() => {
-        pendingRef.current.delete(key);
-      });
-  }, []);
+  if (language === 'ar') {
+    return {
+      text: localized.ar || localized.en,
+      autoTranslated: !!localized.meta?.arAutoTranslated,
+    };
+  }
 
-  const tMeta = useCallback(
-    (text: string | undefined) => {
-      const localized = parseLocalized(text);
-
-      const wanted = language === 'ar' ? localized.ar : localized.en;
-      const wantedAuto =
-        language === 'ar' ? !!localized.meta?.arAutoTranslated : !!localized.meta?.enAutoTranslated;
-      const other = language === 'ar' ? localized.en : localized.ar;
-
-      if (wanted) {
-        return { text: wanted, autoTranslated: wantedAuto };
-      }
-
-      if (other) {
-        // Need to auto-translate from `other` -> `language`
-        const key = `${language}:${other}`;
-        const cached = cacheRef.current[key];
-        if (cached) {
-          return { text: cached, autoTranslated: true };
-        }
-        requestTranslation(other, language);
-        // Fallback to the other language while translation loads
-        return { text: other, autoTranslated: false };
-      }
-
-      return { text: '', autoTranslated: false };
-    },
-    [language, requestTranslation]
-  );
+  return {
+    text: localized.en || localized.ar,
+    autoTranslated: !!localized.meta?.enAutoTranslated,
+  };
+};
 
   const t = (text: string | undefined): string => tMeta(text).text;
 
@@ -176,9 +116,9 @@ export const parseLocalized = (text: string | undefined): LocalizedValue => {
         ar: typeof candidate.ar === 'string' ? candidate.ar : '',
         meta: meta && typeof meta === 'object'
           ? {
-              enAutoTranslated: (meta as Record<string, unknown>).enAutoTranslated === true,
-              arAutoTranslated: (meta as Record<string, unknown>).arAutoTranslated === true,
-            }
+            enAutoTranslated: (meta as Record<string, unknown>).enAutoTranslated === true,
+            arAutoTranslated: (meta as Record<string, unknown>).arAutoTranslated === true,
+          }
           : undefined,
       };
     }
@@ -233,9 +173,13 @@ export const resolveLocalizedText = (
   language: Language
 ): { text: string; autoTranslated: boolean } => {
   const localized = parseLocalized(raw);
-<<<<<<< HEAD
   const hasArabic = /[\u0600-\u06FF]/.test(localized.ar || localized.en);
-  const resolvedText = resolveLocalizedField(language === 'ar' ? localized.ar || localized.en : localized.en || localized.ar, language);
+  const resolvedText = resolveLocalizedField(
+    language === 'ar'
+      ? localized.ar || localized.en
+      : localized.en || localized.ar,
+    language
+  );
 
   if (language === 'ar') {
     if (localized.ar) {
@@ -261,12 +205,4 @@ export const resolveLocalizedText = (
     text: resolvedText,
     autoTranslated: hasArabic ? false : !!localized.meta?.arAutoTranslated,
   };
-=======
-  if (language === 'ar') {
-    if (localized.ar) return { text: localized.ar, autoTranslated: !!localized.meta?.arAutoTranslated };
-    return { text: localized.en, autoTranslated: false };
-  }
-  if (localized.en) return { text: localized.en, autoTranslated: !!localized.meta?.enAutoTranslated };
-  return { text: localized.ar, autoTranslated: false };
->>>>>>> 82e5d035401c1f55a64fac5b197ee97798dc20c1
 };
