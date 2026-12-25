@@ -151,7 +151,7 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
-                <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <BrowserRouter basename="/hunt-and-showcase" future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                   <RedirectHandler>
                     <AppFrame />
                   </RedirectHandler>
